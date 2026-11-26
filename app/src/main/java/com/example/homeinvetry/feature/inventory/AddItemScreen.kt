@@ -48,11 +48,23 @@ fun AddItemScreen(
 
     val storageLocationsEntities by addItemViewModel.storageLocations.collectAsState()
     val locationsList = remember(storageLocationsEntities) {
-        if (storageLocationsEntities.isNotEmpty()) storageLocationsEntities.map { it.name }.toMutableStateList()
-        else mutableStateListOf("Pantry", "Kitchen", "Fridge", "Freezer", "Bathroom", "Store Room")
+        val filtered = if (storageLocationsEntities.isNotEmpty()) {
+            storageLocationsEntities.map { it.name }.filter { !it.equals("All", ignoreCase = true) && !it.equals("All Inventories", ignoreCase = true) }
+        } else {
+            listOf("Pantry", "Kitchen", "Fridge", "Freezer", "Bathroom", "Store Room")
+        }
+        filtered.toMutableStateList()
     }
 
-    var selectedLocationName by remember { mutableStateOf(initialLocationName ?: "Pantry") }
+    var selectedLocationName by remember(initialLocationName, locationsList) {
+        mutableStateOf(
+            if (initialLocationName.isNullOrBlank() || initialLocationName.equals("All", ignoreCase = true) || initialLocationName.equals("All Inventories", ignoreCase = true)) {
+                locationsList.firstOrNull() ?: "Pantry"
+            } else {
+                initialLocationName
+            }
+        )
+    }
     var showCreateLocationDialog by remember { mutableStateOf(false) }
     var newLocationInput by remember { mutableStateOf("") }
 
