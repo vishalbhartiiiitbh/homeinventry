@@ -93,18 +93,10 @@ fun HomeStockApp() {
     }
 
     val navController = rememberNavController()
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = navBackStackEntry?.destination?.route
-
-    val shouldShowBottomBar = bottomNavScreens.any { screen ->
-        currentRoute == screen.route || currentRoute?.startsWith("${screen.route}?") == true
-    }
 
     Scaffold(
         bottomBar = {
-            if (shouldShowBottomBar) {
-                HomeStockBottomBar(navController = navController)
-            }
+            HomeStockBottomBar(navController = navController)
         },
         modifier = Modifier.fillMaxSize()
     ) { innerPadding ->
@@ -148,6 +140,7 @@ fun HomeStockApp() {
                     onNavigateToItemDetail = { itemId ->
                         navController.navigate(Screen.ItemDetail.createRoute(itemId))
                     },
+                    onNavigateToSearch = { navController.navigate(Screen.Search.route) },
                     inventoryViewModel = viewModel(factory = viewModelFactory)
                 )
             }
