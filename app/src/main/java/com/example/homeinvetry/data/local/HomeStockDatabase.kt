@@ -20,9 +20,10 @@ import kotlinx.coroutines.launch
         ReminderEntity::class,
         StorageLocationEntity::class,
         SyncOperationEntity::class,
-        SyncConflictEntity::class
+        SyncConflictEntity::class,
+        NotificationEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class HomeStockDatabase : RoomDatabase() {
@@ -34,6 +35,7 @@ abstract class HomeStockDatabase : RoomDatabase() {
     abstract fun reminderDao(): ReminderDao
     abstract fun storageLocationDao(): StorageLocationDao
     abstract fun syncDao(): SyncDao
+    abstract fun notificationDao(): NotificationDao
 
     companion object {
         @Volatile

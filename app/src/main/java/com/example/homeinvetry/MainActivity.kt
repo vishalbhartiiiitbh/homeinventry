@@ -35,8 +35,10 @@ import com.example.homeinvetry.feature.inventory.AddItemScreen
 import com.example.homeinvetry.feature.inventory.ExpiredItemsScreen
 import com.example.homeinvetry.feature.inventory.InventoryScreen
 import com.example.homeinvetry.feature.inventory.ItemDetailScreen
+import com.example.homeinvetry.feature.notifications.NotificationScreen
 import com.example.homeinvetry.feature.reminders.RemindersScreen
 import com.example.homeinvetry.feature.search.SearchScreen
+import com.example.homeinvetry.feature.settings.NotificationSettingsScreen
 import com.example.homeinvetry.feature.settings.SettingsScreen
 import com.example.homeinvetry.feature.shopping.ShoppingScreen
 import com.example.homeinvetry.ui.theme.HomeStockTheme
@@ -110,7 +112,7 @@ fun HomeStockApp() {
                         navController.navigate("${Screen.Inventory.route}?filter=${filter ?: ""}")
                     },
                     onNavigateToShopping = { navController.navigate(Screen.Shopping.route) },
-                    onNavigateToReminders = { navController.navigate(Screen.Reminders.route) },
+                    onNavigateToReminders = { navController.navigate(Screen.Notifications.route) },
                     onNavigateToAddItem = { navController.navigate(Screen.AddItem.route) },
                     onNavigateToSearch = { navController.navigate(Screen.Search.route) },
                     onNavigateToItemDetail = { itemId ->
@@ -163,7 +165,8 @@ fun HomeStockApp() {
             // 5. Settings & Config
             composable(Screen.Settings.route) {
                 SettingsScreen(
-                    onNavigateToAnalytics = { navController.navigate(Screen.Analytics.route) }
+                    onNavigateToAnalytics = { navController.navigate(Screen.Analytics.route) },
+                    onNavigateToNotificationSettings = { navController.navigate(Screen.NotificationSettings.route) }
                 )
             }
 
@@ -225,6 +228,25 @@ fun HomeStockApp() {
                         navController.navigate(Screen.ItemDetail.createRoute(itemId))
                     },
                     dashboardViewModel = viewModel(factory = viewModelFactory)
+                )
+            }
+
+            // Sub-screen: Notification Center
+            composable(Screen.Notifications.route) {
+                NotificationScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToItemDetail = { itemId ->
+                        navController.navigate(Screen.ItemDetail.createRoute(itemId))
+                    },
+                    onNavigateToShopping = { navController.navigate(Screen.Shopping.route) },
+                    onNavigateToReminders = { navController.navigate(Screen.Reminders.route) }
+                )
+            }
+
+            // Sub-screen: Notification Settings
+            composable(Screen.NotificationSettings.route) {
+                NotificationSettingsScreen(
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
         }

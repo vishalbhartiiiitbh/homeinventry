@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(
     onNavigateToAnalytics: () -> Unit = {},
+    onNavigateToNotificationSettings: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -74,6 +75,17 @@ fun SettingsScreen(
                     iconBgColor = LightGreen,
                     iconTint = PrimaryGreen,
                     onClick = onNavigateToAnalytics
+                )
+            }
+
+            item {
+                SettingsMenuRow(
+                    title = "Notifications & Device Alerts",
+                    subtitle = "Configure in-app & system push alerts",
+                    icon = Icons.Outlined.Notifications,
+                    iconBgColor = LightYellow,
+                    iconTint = Color(0xFFE67E22),
+                    onClick = onNavigateToNotificationSettings
                 )
             }
 
