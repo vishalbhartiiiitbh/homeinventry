@@ -7,9 +7,11 @@ import com.example.homeinvetry.data.local.HomeStockDatabase
 import com.example.homeinvetry.data.local.entity.*
 import com.example.homeinvetry.data.repository.*
 import com.example.homeinvetry.domain.usecase.*
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
 import java.util.concurrent.TimeUnit
@@ -70,7 +72,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-    val pendingShoppingCount = shoppingRepo.getAllShoppingItems().map { items -> items.count { !it.isPurchased } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+    val pendingShoppingCount = shoppingRepo.getAllShoppingItems().map { items -> items.count { !it.isPurchased || it.confirmationStatus == "AWAITING_CONFIRMATION" } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     val storageLocations = inventoryRepo.getAllLocations().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val lowStockItems = inventoryRepo.getLowStockItems().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -172,14 +174,143 @@ class ShoppingViewModel(application: Application) : AndroidViewModel(application
     private val db = HomeStockDatabase.getDatabase(application)
     private val shoppingRepo = ShoppingRepository(db.shoppingDao())
     private val inventoryRepo = InventoryRepository(db.inventoryDao(), db.stockBatchDao(), db.stockTransactionDao(), db.storageLocationDao())
-    private val addStockUseCase = AddStockUseCase(inventoryRepo)
 
     val shoppingItems: StateFlow<List<ShoppingItemEntity>> = shoppingRepo.getAllShoppingItems()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val storageLocations: StateFlow<List<StorageLocationEntity>> = inventoryRepo.getAllLocations()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     fun togglePurchased(item: ShoppingItemEntity) {
         viewModelScope.launch {
-            shoppingRepo.updateShoppingItem(item.copy(isPurchased = !item.isPurchased))
+            val newIsPurchased = !item.isPurchased
+            val newStatus = if (newIsPurchased) "AWAITING_CONFIRMATION" else "PENDING"
+            shoppingRepo.updateShoppingItem(item.copy(isPurchased = newIsPurchased, confirmationStatus = newStatus))
+        }
+    }
+
+    fun markItemAwaitingConfirmation(item: ShoppingItemEntity) {
+        viewModelScope.launch {
+            shoppingRepo.updateShoppingItem(
+                item.copy(
+                    isPurchased = true,
+                    confirmationStatus = "AWAITING_CONFIRMATION",
+                    purchasedAt = System.currentTimeMillis()
+                )
+            )
+        }
+    }
+
+    fun confirmPurchaseAndAddToInventory(
+        item: ShoppingItemEntity,
+        actualQty: Double,
+        price: Double,
+        location: String,
+        expiryDate: String
+    ) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                db.runInTransaction {
+                    val currentShoppingItem = db.shoppingDao().getShoppingItemByIdSync(item.id)
+                    if (currentShoppingItem != null && currentShoppingItem.confirmationStatus == "COMPLETED") {
+                        return@runInTransaction // Idempotency check: Already confirmed
+                    }
+
+                    val targetItemId = item.id.removePrefix("auto_")
+                    val existingItem = db.inventoryDao().getItemByIdSync(targetItemId)
+
+                    val targetItem = if (existingItem != null) {
+                        existingItem
+                    } else {
+                        val allItems = db.inventoryDao().getAllItemsSync()
+                        allItems.find { it.name.equals(item.name, ignoreCase = true) }
+                    }
+
+                    if (targetItem != null) {
+                        // Update existing inventory item
+                        val newQty = targetItem.quantity + actualQty
+                        val newStatus = if (newQty > targetItem.minStock) "FRESH" else targetItem.status
+                        val updated = targetItem.copy(
+                            quantity = newQty,
+                            batchCount = targetItem.batchCount + 1,
+                            status = newStatus,
+                            storageLocation = location,
+                            purchasePrice = if (price > 0.0) price else targetItem.purchasePrice,
+                            expiryDate = if (expiryDate.isNotBlank()) expiryDate else targetItem.expiryDate,
+                            updatedAt = System.currentTimeMillis()
+                        )
+                        db.inventoryDao().updateItem(updated)
+
+                        // Insert new stock batch
+                        db.stockBatchDao().insertBatch(
+                            StockBatchEntity(
+                                itemId = targetItem.id,
+                                batchNumber = "BATCH-${System.currentTimeMillis() % 10000}",
+                                quantity = actualQty,
+                                unit = item.unit,
+                                purchaseDate = "Today",
+                                expiryDate = if (expiryDate.isNotBlank()) expiryDate else targetItem.expiryDate
+                            )
+                        )
+
+                        // Insert transaction log
+                        db.stockTransactionDao().insertTransaction(
+                            StockTransactionEntity(
+                                itemId = targetItem.id,
+                                transactionType = "PURCHASE",
+                                quantityChange = actualQty,
+                                unit = item.unit,
+                                notes = "Purchased $actualQty ${item.unit} for $location (Price: $$price)."
+                            )
+                        )
+                    } else {
+                        // Create new inventory item
+                        val newItem = InventoryItemEntity(
+                            name = item.name,
+                            category = item.category,
+                            storageLocation = location,
+                            quantity = actualQty,
+                            unit = item.unit,
+                            purchasePrice = price,
+                            expiryDate = expiryDate,
+                            status = "FRESH"
+                        )
+                        db.inventoryDao().insertItem(newItem)
+
+                        db.stockBatchDao().insertBatch(
+                            StockBatchEntity(
+                                itemId = newItem.id,
+                                batchNumber = "BATCH-01",
+                                quantity = actualQty,
+                                unit = item.unit,
+                                purchaseDate = "Today",
+                                expiryDate = expiryDate
+                            )
+                        )
+
+                        db.stockTransactionDao().insertTransaction(
+                            StockTransactionEntity(
+                                itemId = newItem.id,
+                                transactionType = "PURCHASE",
+                                quantityChange = actualQty,
+                                unit = item.unit,
+                                notes = "Purchased $actualQty ${item.unit} for $location."
+                            )
+                        )
+                    }
+
+                    // Complete shopping item
+                    db.shoppingDao().updateShoppingItem(
+                        item.copy(
+                            isPurchased = true,
+                            confirmationStatus = "COMPLETED",
+                            actualPurchasedQuantity = actualQty,
+                            actualPrice = price,
+                            purchasedAt = System.currentTimeMillis()
+                        )
+                    )
+                }
+            }
         }
     }
 
@@ -198,47 +329,6 @@ class ShoppingViewModel(application: Application) : AndroidViewModel(application
     fun deleteShoppingItem(id: String) {
         viewModelScope.launch {
             shoppingRepo.deleteShoppingItemById(id)
-        }
-    }
-
-    fun markItemPurchasedAndAddStock(item: ShoppingItemEntity, actualQty: Double, price: Double) {
-        viewModelScope.launch {
-            shoppingRepo.updateShoppingItem(item.copy(isPurchased = true))
-
-            val targetItemId = item.id.removePrefix("auto_")
-            val existingItem = inventoryRepo.getItemByIdSync(targetItemId)
-
-            if (existingItem != null) {
-                addStockUseCase(targetItemId, actualQty, price)
-            } else {
-                val allItems = inventoryRepo.getAllItems().first()
-                val matchByName = allItems.find { it.name.equals(item.name, ignoreCase = true) }
-
-                if (matchByName != null) {
-                    addStockUseCase(matchByName.id, actualQty, price)
-                } else {
-                    val newItem = InventoryItemEntity(
-                        name = item.name,
-                        category = item.category,
-                        storageLocation = item.storageLocation,
-                        quantity = actualQty,
-                        unit = item.unit,
-                        purchasePrice = price,
-                        status = "FRESH"
-                    )
-                    inventoryRepo.insertItem(newItem)
-                    inventoryRepo.insertBatch(
-                        StockBatchEntity(
-                            itemId = newItem.id,
-                            batchNumber = "BATCH-01",
-                            quantity = actualQty,
-                            unit = item.unit,
-                            purchaseDate = "Today",
-                            expiryDate = "2026-12-31"
-                        )
-                    )
-                }
-            }
         }
     }
 }

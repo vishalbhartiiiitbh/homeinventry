@@ -9,6 +9,9 @@ interface InventoryDao {
     @Query("SELECT * FROM inventory_items ORDER BY name ASC")
     fun getAllItems(): Flow<List<InventoryItemEntity>>
 
+    @Query("SELECT * FROM inventory_items ORDER BY name ASC")
+    fun getAllItemsSync(): List<InventoryItemEntity>
+
     @Query("SELECT * FROM inventory_items WHERE storageLocation = :location ORDER BY name ASC")
     fun getItemsByLocation(location: String): Flow<List<InventoryItemEntity>>
 
@@ -74,6 +77,9 @@ interface StockTransactionDao {
 interface ShoppingDao {
     @Query("SELECT * FROM shopping_items ORDER BY isPurchased ASC, createdAt DESC")
     fun getAllShoppingItems(): Flow<List<ShoppingItemEntity>>
+
+    @Query("SELECT * FROM shopping_items WHERE id = :id")
+    fun getShoppingItemByIdSync(id: String): ShoppingItemEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertShoppingItem(item: ShoppingItemEntity)

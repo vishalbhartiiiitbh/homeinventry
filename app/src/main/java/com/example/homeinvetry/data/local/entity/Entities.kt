@@ -45,7 +45,7 @@ data class StockTransactionEntity(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val itemId: String,
     val batchId: String? = null,
-    val transactionType: String, // ADD, CONSUME_FEFO, DISCARD, ADJUST, MOVE
+    val transactionType: String, // ADD, CONSUME_FEFO, DISCARD, ADJUST, MOVE, PURCHASE
     val quantityChange: Double,
     val unit: String,
     val notes: String = "",
@@ -58,14 +58,18 @@ data class ShoppingItemEntity(
     val name: String,
     val category: String = "Other Food",
     val requiredQuantity: Double = 1.0,
+    val actualPurchasedQuantity: Double? = null,
     val unit: String = "kg",
     val estimatedPrice: Double = 0.0,
+    val actualPrice: Double = 0.0,
     val isPurchased: Boolean = false,
+    val confirmationStatus: String = "PENDING", // PENDING, AWAITING_CONFIRMATION, COMPLETED
     val isLowStockAlert: Boolean = false,
     val brand: String = "",
     val storageLocation: String = "Pantry",
     val iconEmoji: String = "🛒",
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val purchasedAt: Long? = null
 )
 
 @Entity(tableName = "reminders")

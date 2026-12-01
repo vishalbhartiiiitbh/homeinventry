@@ -33,11 +33,22 @@ fun ShoppingScreen(
     shoppingViewModel: ShoppingViewModel = viewModel()
 ) {
     val shoppingList by shoppingViewModel.shoppingItems.collectAsState()
+    val storageLocationsEntities by shoppingViewModel.storageLocations.collectAsState()
+    val locationNames = remember(storageLocationsEntities) {
+        if (storageLocationsEntities.isNotEmpty()) storageLocationsEntities.map { it.name }
+        else listOf("Pantry", "Kitchen", "Fridge", "Freezer", "Bathroom", "Store Room")
+    }
+
     var selectedFilter by remember { mutableStateOf("All") }
     var newItemText by remember { mutableStateOf("") }
 
-    val pendingItems = shoppingList.filter { !it.isPurchased }
+    val pendingItems = shoppingList.filter { !it.isPurchased || it.confirmationStatus == "PENDING" }
+    val awaitingItems = shoppingList.filter { it.isPurchased && it.confirmationStatus == "AWAITING_CONFIRMATION" }
+    val completedItems = shoppingList.filter { it.isPurchased && it.confirmationStatus == "COMPLETED" }
     val purchasedItems = shoppingList.filter { it.isPurchased }
+
+    var itemToConfirm by remember { mutableStateOf<ShoppingItemEntity?>(null) }
+    var confirmationQueue by remember { mutableStateOf<List<ShoppingItemEntity>>(emptyList()) }
 
     Scaffold(
         topBar = {
@@ -52,47 +63,46 @@ fun ShoppingScreen(
                     IconButton(onClick = { /* Search */ }) {
                         Icon(Icons.Outlined.Search, contentDescription = "Search")
                     }
-                    IconButton(onClick = { /* More */ }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "More")
-                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
             )
         },
         bottomBar = {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 8.dp
-            ) {
-                Button(
-                    onClick = {
-                        // Mark all pending as purchased & update stock in Room
-                        pendingItems.forEach { item ->
-                            shoppingViewModel.markItemPurchasedAndAddStock(item, item.requiredQuantity, item.estimatedPrice)
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)
-                        .height(52.dp),
-                    shape = RoundedCornerShape(26.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+            if (pendingItems.isNotEmpty()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 8.dp
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.ShoppingCart,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Mark as Purchased",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
+                    Button(
+                        onClick = {
+                            if (pendingItems.isNotEmpty()) {
+                                confirmationQueue = pendingItems
+                                itemToConfirm = pendingItems.first()
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                            .height(52.dp),
+                        shape = RoundedCornerShape(26.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ShoppingCart,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
                         )
-                    )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Mark ${pendingItems.size} Item${if (pendingItems.size > 1) "s" else ""} as Purchased",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        )
+                    }
                 }
             }
         },
@@ -159,7 +169,7 @@ fun ShoppingScreen(
                     TextField(
                         value = newItemText,
                         onValueChange = { newItemText = it },
-                        placeholder = { Text("Add Item", color = PrimaryGreenDark) },
+                        placeholder = { Text("Add Item to Shopping List...", color = PrimaryGreenDark) },
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = Color.Transparent,
                             unfocusedContainerColor = Color.Transparent,
@@ -196,17 +206,22 @@ fun ShoppingScreen(
                 items(pendingItems, key = { it.id }) { item ->
                     ShoppingRowCardEntity(
                         item = item,
-                        onToggle = { shoppingViewModel.togglePurchased(item) },
-                        onDelete = { shoppingViewModel.deleteShoppingItem(item.id) }
+                        onToggle = {
+                            itemToConfirm = item
+                        },
+                        onDelete = { shoppingViewModel.deleteShoppingItem(item.id) },
+                        onConfirmClick = {
+                            itemToConfirm = item
+                        }
                     )
                 }
             }
 
-            // Purchased Section Header & Items from Room
+            // Purchased / Awaiting Confirmation Items
             if (selectedFilter != "Pending" && purchasedItems.isNotEmpty()) {
                 item {
                     Text(
-                        text = "Purchased",
+                        text = "Purchased History & Confirmations",
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
                             color = MainText
@@ -219,11 +234,37 @@ fun ShoppingScreen(
                     ShoppingRowCardEntity(
                         item = item,
                         onToggle = { shoppingViewModel.togglePurchased(item) },
-                        onDelete = { shoppingViewModel.deleteShoppingItem(item.id) }
+                        onDelete = { shoppingViewModel.deleteShoppingItem(item.id) },
+                        onConfirmClick = {
+                            itemToConfirm = item
+                        }
                     )
                 }
             }
         }
+    }
+
+    // Purchase Quantity Confirmation Dialog
+    itemToConfirm?.let { item ->
+        ConfirmPurchaseDialog(
+            item = item,
+            availableLocations = locationNames,
+            onConfirm = { actualQty, price, location, expiryDate ->
+                shoppingViewModel.confirmPurchaseAndAddToInventory(item, actualQty, price, location, expiryDate)
+                
+                // Process next in queue if multiple selected
+                val remainingQueue = confirmationQueue.drop(1)
+                confirmationQueue = remainingQueue
+                itemToConfirm = remainingQueue.firstOrNull()
+            },
+            onCancel = {
+                shoppingViewModel.markItemAwaitingConfirmation(item)
+                
+                val remainingQueue = confirmationQueue.drop(1)
+                confirmationQueue = remainingQueue
+                itemToConfirm = remainingQueue.firstOrNull()
+            }
+        )
     }
 }
 
@@ -231,13 +272,23 @@ fun ShoppingScreen(
 fun ShoppingRowCardEntity(
     item: ShoppingItemEntity,
     onToggle: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onConfirmClick: () -> Unit
 ) {
+    val isAwaiting = item.isPurchased && item.confirmationStatus == "AWAITING_CONFIRMATION"
+    val isCompleted = item.isPurchased && item.confirmationStatus == "COMPLETED"
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp)),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(
+            containerColor = when {
+                isAwaiting -> LightYellow
+                isCompleted -> LightGreen
+                else -> MaterialTheme.colorScheme.surface
+            }
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
@@ -276,7 +327,7 @@ fun ShoppingRowCardEntity(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(LightYellow),
+                        .background(Color.White),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(text = item.iconEmoji, fontSize = 22.sp)
@@ -285,39 +336,48 @@ fun ShoppingRowCardEntity(
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "${item.name} (${item.requiredQuantity.toInt()} ${item.unit})",
+                            text = "${item.name} (${item.actualPurchasedQuantity?.let { "${it.toInt()} ${item.unit}" } ?: "${item.requiredQuantity.toInt()} ${item.unit}"})",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
-                                textDecoration = if (item.isPurchased) TextDecoration.LineThrough else TextDecoration.None
+                                textDecoration = if (isCompleted) TextDecoration.LineThrough else TextDecoration.None
                             )
                         )
-                        if (item.isLowStockAlert) {
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = LightRed
-                            ) {
-                                Text(
-                                    text = "Low Stock",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        color = Color(0xFFE74C3C),
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 10.sp
-                                    ),
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                )
-                            }
-                        }
+                    }
+
+                    if (isAwaiting) {
+                        Text(
+                            text = "Purchased • Awaiting Inventory Confirmation",
+                            style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFFB78103), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        )
+                    } else if (isCompleted) {
+                        Text(
+                            text = "Completed • Added to Inventory",
+                            style = MaterialTheme.typography.bodySmall.copy(color = PrimaryGreenDark, fontSize = 11.sp)
+                        )
                     }
                 }
             }
 
-            IconButton(onClick = onDelete) {
-                Icon(
-                    imageVector = Icons.Default.DeleteOutline,
-                    contentDescription = "Delete",
-                    tint = SecondaryText,
-                    modifier = Modifier.size(22.dp)
-                )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (isAwaiting) {
+                    Button(
+                        onClick = onConfirmClick,
+                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text("Add to Inventory", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        imageVector = Icons.Default.DeleteOutline,
+                        contentDescription = "Delete",
+                        tint = SecondaryText,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
             }
         }
     }
