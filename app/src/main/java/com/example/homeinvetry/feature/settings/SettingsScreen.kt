@@ -31,6 +31,8 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(
     onNavigateToAnalytics: () -> Unit = {},
     onNavigateToNotificationSettings: () -> Unit = {},
+    onNavigateToSecurityPrivacy: () -> Unit = {},
+    onNavigateToAbout: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -125,20 +127,22 @@ fun SettingsScreen(
             item {
                 SettingsMenuRow(
                     title = "Security & Privacy",
-                    subtitle = "Lock App • Data Protection",
+                    subtitle = "App Lock • Local Storage • Privacy Policy",
                     icon = Icons.Outlined.Security,
                     iconBgColor = LightBlue,
-                    iconTint = Color(0xFF2980B9)
+                    iconTint = Color(0xFF2980B9),
+                    onClick = onNavigateToSecurityPrivacy
                 )
             }
 
             item {
                 SettingsMenuRow(
                     title = "About HomeStock",
-                    subtitle = "Version 1.0.0",
+                    subtitle = "App Info • Help Center • Licenses",
                     icon = Icons.Outlined.Info,
                     iconBgColor = LightBlue,
-                    iconTint = Color(0xFF2980B9)
+                    iconTint = Color(0xFF2980B9),
+                    onClick = onNavigateToAbout
                 )
             }
         }

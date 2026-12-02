@@ -36,6 +36,11 @@ sealed class Screen(
     object ExpiredItems : Screen("expired_items", "Expired Items")
     object Notifications : Screen("notifications", "Notifications")
     object NotificationSettings : Screen("notification_settings", "Notification Settings")
+    object SecurityPrivacy : Screen("security_privacy", "Security & Privacy")
+    object PrivacyPolicy : Screen("privacy_policy", "Privacy Policy")
+    object About : Screen("about", "About HomeStock")
+    object SupportHelp : Screen("support_help", "Support & Help")
+    object OpenSourceLicenses : Screen("open_source_licenses", "Open Source Licenses")
 }
 
 val bottomNavScreens = listOf(

@@ -29,6 +29,9 @@ import com.example.homeinvetry.core.backup.AutoBackupWorker
 import com.example.homeinvetry.core.navigation.HomeStockBottomBar
 import com.example.homeinvetry.core.navigation.Screen
 import com.example.homeinvetry.core.notifications.ReminderWorker
+import com.example.homeinvetry.feature.about.AboutScreen
+import com.example.homeinvetry.feature.about.OpenSourceLicensesScreen
+import com.example.homeinvetry.feature.about.SupportHelpScreen
 import com.example.homeinvetry.feature.analytics.AnalyticsScreen
 import com.example.homeinvetry.feature.dashboard.HomeScreen
 import com.example.homeinvetry.feature.inventory.AddItemScreen
@@ -38,6 +41,8 @@ import com.example.homeinvetry.feature.inventory.ItemDetailScreen
 import com.example.homeinvetry.feature.notifications.NotificationScreen
 import com.example.homeinvetry.feature.reminders.RemindersScreen
 import com.example.homeinvetry.feature.search.SearchScreen
+import com.example.homeinvetry.feature.security.PrivacyPolicyScreen
+import com.example.homeinvetry.feature.security.SecurityPrivacyScreen
 import com.example.homeinvetry.feature.settings.NotificationSettingsScreen
 import com.example.homeinvetry.feature.settings.SettingsScreen
 import com.example.homeinvetry.feature.shopping.ShoppingScreen
@@ -121,7 +126,7 @@ fun HomeStockApp() {
                     onNavigateToExpiredItems = { navController.navigate(Screen.ExpiredItems.route) },
                     dashboardViewModel = viewModel(factory = viewModelFactory)
                 )
-            }
+            }1
 
             // 2. Inventory Management
             composable(
@@ -166,7 +171,9 @@ fun HomeStockApp() {
             composable(Screen.Settings.route) {
                 SettingsScreen(
                     onNavigateToAnalytics = { navController.navigate(Screen.Analytics.route) },
-                    onNavigateToNotificationSettings = { navController.navigate(Screen.NotificationSettings.route) }
+                    onNavigateToNotificationSettings = { navController.navigate(Screen.NotificationSettings.route) },
+                    onNavigateToSecurityPrivacy = { navController.navigate(Screen.SecurityPrivacy.route) },
+                    onNavigateToAbout = { navController.navigate(Screen.About.route) }
                 )
             }
 
@@ -246,6 +253,44 @@ fun HomeStockApp() {
             // Sub-screen: Notification Settings
             composable(Screen.NotificationSettings.route) {
                 NotificationSettingsScreen(
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            // Sub-screen: Security & Privacy
+            composable(Screen.SecurityPrivacy.route) {
+                SecurityPrivacyScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToPrivacyPolicy = { navController.navigate(Screen.PrivacyPolicy.route) }
+                )
+            }
+
+            // Sub-screen: Privacy Policy
+            composable(Screen.PrivacyPolicy.route) {
+                PrivacyPolicyScreen(
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            // Sub-screen: About HomeStock
+            composable(Screen.About.route) {
+                AboutScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToSupportHelp = { navController.navigate(Screen.SupportHelp.route) },
+                    onNavigateToLicenses = { navController.navigate(Screen.OpenSourceLicenses.route) }
+                )
+            }
+
+            // Sub-screen: Support & Help
+            composable(Screen.SupportHelp.route) {
+                SupportHelpScreen(
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            // Sub-screen: Open Source Licenses
+            composable(Screen.OpenSourceLicenses.route) {
+                OpenSourceLicensesScreen(
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
