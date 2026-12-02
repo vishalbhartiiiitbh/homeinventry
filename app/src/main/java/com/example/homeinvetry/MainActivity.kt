@@ -126,7 +126,7 @@ fun HomeStockApp() {
                     onNavigateToExpiredItems = { navController.navigate(Screen.ExpiredItems.route) },
                     dashboardViewModel = viewModel(factory = viewModelFactory)
                 )
-            }1
+            }
 
             // 2. Inventory Management
             composable(
@@ -177,20 +177,29 @@ fun HomeStockApp() {
                 )
             }
 
-            // Sub-screen: Add Item
+            // Sub-screen: Add or Edit Item stock and quantity section
             composable(
-                route = "${Screen.AddItem.route}?location={location}",
-                arguments = listOf(navArgument("location") {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                })
+                route = "${Screen.AddItem.route}?location={location}&editItemId={editItemId}",
+                arguments = listOf(
+                    navArgument("location") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    },
+                    navArgument("editItemId") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                )
             ) { backStackEntry ->
                 val initialLocation = backStackEntry.arguments?.getString("location")
+                val editItemId = backStackEntry.arguments?.getString("editItemId")
                 AddItemScreen(
                     initialLocationName = initialLocation,
+                    editItemId = editItemId,
                     onNavigateBack = { navController.popBackStack() },
-                    onItemSaved = { newItem ->
+                    onItemSaved = { _ ->
                         navController.popBackStack()
                     },
                     addItemViewModel = viewModel(factory = viewModelFactory)
@@ -206,6 +215,9 @@ fun HomeStockApp() {
                 ItemDetailScreen(
                     itemId = itemId,
                     onNavigateBack = { navController.popBackStack() },
+                    onNavigateToEditItem = { editId ->
+                        navController.navigate("${Screen.AddItem.route}?editItemId=$editId")
+                    },
                     itemDetailViewModel = viewModel(factory = viewModelFactory)
                 )
             }

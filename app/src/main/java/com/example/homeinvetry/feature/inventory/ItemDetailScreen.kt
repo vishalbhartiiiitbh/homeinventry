@@ -31,6 +31,7 @@ import java.util.Locale
 fun ItemDetailScreen(
     itemId: String,
     onNavigateBack: () -> Unit,
+    onNavigateToEditItem: (itemId: String) -> Unit = {},
     modifier: Modifier = Modifier,
     itemDetailViewModel: ItemDetailViewModel = viewModel()
 ) {
@@ -53,6 +54,9 @@ fun ItemDetailScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { onNavigateToEditItem(currentItem.id) }) {
+                        Icon(Icons.Outlined.Edit, contentDescription = "Edit Product", tint = PrimaryGreen)
+                    }
                     IconButton(onClick = {
                         itemDetailViewModel.deleteItem(currentItem)
                         onNavigateBack()
@@ -106,7 +110,7 @@ fun ItemDetailScreen(
                             Column {
                                 Text(text = currentItem.name, style = MaterialTheme.typography.headlineMedium)
                                 Text(
-                                    text = "Brand: ${currentItem.brand.ifEmpty { "N/A" }}",
+                                    text = "Brand: ${currentItem.brand.ifEmpty { "N/A" }} • ${if (currentItem.productType == "NON_PERISHABLE") "Non-Perishable" else "Perishable"}",
                                     style = MaterialTheme.typography.bodyMedium.copy(color = SecondaryText)
                                 )
                             }
@@ -184,14 +188,16 @@ fun ItemDetailScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text("Storage & Expiry Details", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                    Text("Storage & Product Details", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
 
                     DetailRow(icon = Icons.Outlined.Place, label = "Storage Location", value = currentItem.storageLocation)
                     if (currentItem.subLocation.isNotEmpty()) {
                         DetailRow(icon = Icons.Outlined.Subtitles, label = "Sub-location", value = currentItem.subLocation)
                     }
                     DetailRow(icon = Icons.Outlined.Category, label = "Category", value = currentItem.category)
-                    DetailRow(icon = Icons.Outlined.Event, label = "Earliest Expiry Date", value = currentItem.expiryDate)
+                    if (currentItem.productType == "PERISHABLE" && currentItem.expiryDate.isNotEmpty()) {
+                        DetailRow(icon = Icons.Outlined.Event, label = "Earliest Expiry Date", value = currentItem.expiryDate)
+                    }
                     DetailRow(icon = Icons.Outlined.AttachMoney, label = "Purchase Price", value = "$${currentItem.purchasePrice}")
                     if (currentItem.notes.isNotEmpty()) {
                         DetailRow(icon = Icons.Outlined.Notes, label = "Notes", value = currentItem.notes)
@@ -200,43 +206,45 @@ fun ItemDetailScreen(
             }
 
             // Stock Batches Section (FEFO Tracking) from Room
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+            if (currentItem.productType == "PERISHABLE") {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(16.dp)
                 ) {
-                    Text(
-                        "Stock Batches in Room (FEFO Order)",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                    )
-
-                    if (batchesList.isEmpty()) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         Text(
-                            "Single batch default: ${currentItem.quantity} ${currentItem.unit} (Exp: ${currentItem.expiryDate})",
-                            style = MaterialTheme.typography.bodyMedium.copy(color = SecondaryText)
+                            "Stock Batches in Room (FEFO Order)",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
-                    } else {
-                        batchesList.forEach { batch ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(MaterialTheme.colorScheme.background)
-                                    .padding(10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column {
-                                    Text(batch.batchNumber, style = MaterialTheme.typography.titleSmall)
-                                    Text("Purchased: ${batch.purchaseDate}", style = MaterialTheme.typography.labelSmall.copy(color = SecondaryText))
-                                }
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text("${batch.quantity} ${batch.unit}", style = MaterialTheme.typography.titleMedium.copy(color = PrimaryGreen))
-                                    Text("Expiry: ${batch.expiryDate}", style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFFC0392B)))
+
+                        if (batchesList.isEmpty()) {
+                            Text(
+                                "Single batch default: ${currentItem.quantity} ${currentItem.unit} (Exp: ${currentItem.expiryDate})",
+                                style = MaterialTheme.typography.bodyMedium.copy(color = SecondaryText)
+                            )
+                        } else {
+                            batchesList.forEach { batch ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(MaterialTheme.colorScheme.background)
+                                        .padding(10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column {
+                                        Text(batch.batchNumber, style = MaterialTheme.typography.titleSmall)
+                                        Text("Purchased: ${batch.purchaseDate}", style = MaterialTheme.typography.labelSmall.copy(color = SecondaryText))
+                                    }
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        Text("${batch.quantity} ${batch.unit}", style = MaterialTheme.typography.titleMedium.copy(color = PrimaryGreen))
+                                        Text("Expiry: ${batch.expiryDate}", style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFFC0392B)))
+                                    }
                                 }
                             }
                         }
@@ -261,7 +269,7 @@ fun ItemDetailScreen(
             title = { Text("Add Stock to ${currentItem.name}", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Enter quantity and batch expiry date for newly added stock:", style = MaterialTheme.typography.bodySmall.copy(color = SecondaryText))
+                    Text("Enter quantity and purchase details for newly added stock:", style = MaterialTheme.typography.bodySmall.copy(color = SecondaryText))
 
                     OutlinedTextField(
                         value = addQty,
@@ -271,22 +279,24 @@ fun ItemDetailScreen(
                         shape = RoundedCornerShape(12.dp)
                     )
 
-                    OutlinedTextField(
-                        value = addExpiryDate,
-                        onValueChange = { addExpiryDate = it },
-                        label = { Text("Batch Expiry Date *") },
-                        readOnly = true,
-                        trailingIcon = {
-                            IconButton(onClick = { showAddStockDatePicker = true }) {
-                                Icon(Icons.Default.CalendarToday, contentDescription = "Pick Expiry Date from Calendar", tint = PrimaryGreen)
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showAddStockDatePicker = true },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp)
-                    )
+                    if (currentItem.productType == "PERISHABLE") {
+                        OutlinedTextField(
+                            value = addExpiryDate,
+                            onValueChange = { addExpiryDate = it },
+                            label = { Text("Batch Expiry Date *") },
+                            readOnly = true,
+                            trailingIcon = {
+                                IconButton(onClick = { showAddStockDatePicker = true }) {
+                                    Icon(Icons.Default.CalendarToday, contentDescription = "Pick Expiry Date from Calendar", tint = PrimaryGreen)
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { showAddStockDatePicker = true },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                    }
 
                     OutlinedTextField(
                         value = addPrice,
@@ -308,7 +318,7 @@ fun ItemDetailScreen(
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
-                ) { Text("Confirm Add & Update Expiry") }
+                ) { Text("Confirm Add & Save Stock") }
             },
             dismissButton = {
                 TextButton(onClick = { showAddStockDialog = false }) { Text("Cancel") }

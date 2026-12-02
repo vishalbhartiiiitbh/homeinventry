@@ -18,11 +18,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.homeinvetry.data.local.entity.InventoryItemEntity
-import com.example.homeinvetry.data.sample.*
 import com.example.homeinvetry.ui.theme.*
 import com.example.homeinvetry.ui.viewmodel.AddItemViewModel
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
@@ -35,6 +35,7 @@ import java.util.Locale
 @Composable
 fun AddItemScreen(
     initialLocationName: String? = null,
+    editItemId: String? = null,
     onNavigateBack: () -> Unit,
     onItemSaved: (InventoryItemEntity) -> Unit,
     modifier: Modifier = Modifier,
@@ -42,16 +43,25 @@ fun AddItemScreen(
 ) {
     val context = LocalContext.current
 
+    val existingItemState by remember(editItemId) {
+        if (!editItemId.isNullOrBlank()) addItemViewModel.getItem(editItemId)
+        else mutableStateOf(null)
+    }.let {
+        if (!editItemId.isNullOrBlank()) addItemViewModel.getItem(editItemId).collectAsState(initial = null)
+        else remember { mutableStateOf(null) }
+    }
+
+    var productType by remember { mutableStateOf("PERISHABLE") } // PERISHABLE, NON_PERISHABLE
     var name by remember { mutableStateOf("") }
     var brand by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf(ProductCategory.RICE) }
+    var categoryInput by remember { mutableStateOf("Rice") }
 
     val storageLocationsEntities by addItemViewModel.storageLocations.collectAsState()
     val locationsList = remember(storageLocationsEntities) {
         val filtered = if (storageLocationsEntities.isNotEmpty()) {
             storageLocationsEntities.map { it.name }.filter { !it.equals("All", ignoreCase = true) && !it.equals("All Inventories", ignoreCase = true) }
         } else {
-            listOf("Pantry", "Kitchen", "Fridge", "Freezer", "Bathroom", "Store Room")
+            listOf("Pantry", "Kitchen", "Fridge", "Freezer", "Bathroom", "Store Room", "Wardrobe", "Bedroom", "Living Room", "Office", "Garage")
         }
         filtered.toMutableStateList()
     }
@@ -74,6 +84,7 @@ fun AddItemScreen(
     var minStock by remember { mutableStateOf("1.0") }
     var bufferStock by remember { mutableStateOf("2.0") }
     var purchasePrice by remember { mutableStateOf("0.00") }
+    var shelfLifeDays by remember { mutableStateOf("30") }
 
     val sdf = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()) }
     var expiryDate by remember { mutableStateOf(sdf.format(Date(System.currentTimeMillis() + 30L * 24 * 3600 * 1000))) }
@@ -87,6 +98,31 @@ fun AddItemScreen(
     var expandedLocation by remember { mutableStateOf(false) }
     var expandedUnit by remember { mutableStateOf(false) }
 
+    // Pre-fill existing item fields if editing
+    LaunchedEffect(existingItemState) {
+        existingItemState?.let { item ->
+            productType = item.productType
+            name = item.name
+            brand = item.brand
+            categoryInput = item.category
+            selectedLocationName = item.storageLocation
+            subLocation = item.subLocation
+            quantity = item.quantity.toString()
+            unit = item.unit
+            minStock = item.minStock.toString()
+            bufferStock = item.bufferStock.toString()
+            purchasePrice = item.purchasePrice.toString()
+            expiryDate = if (item.expiryDate.isNotBlank()) item.expiryDate else expiryDate
+            shelfLifeDays = item.shelfLifeDays.toString()
+            notes = item.notes
+            barcode = item.barcode
+        }
+    }
+
+    val perishableCategories = listOf("Rice", "Wheat Flour", "Sugar", "Salt", "Pulses", "Cooking Oil", "Milk", "Vegetables", "Fruits", "Bakery Products", "Dairy Products", "Snacks", "Beverages", "Other Food Items")
+    val nonPerishableCategories = listOf("Clothes", "Shoes", "Bags", "Furniture", "Electronics", "Mobile Accessories", "Kitchen Appliances", "Utensils", "Tools", "Books", "Cleaning Equipment", "Household Accessories", "Other Household Items")
+    val activeCategories = if (productType == "PERISHABLE") perishableCategories else nonPerishableCategories
+
     val unitsList = listOf("kg", "g", "litre", "ml", "pieces", "packets", "boxes", "bottles", "cans", "rolls", "sets")
 
     val barcodeScanner = remember(context) {
@@ -99,7 +135,7 @@ fun AddItemScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Add Inventory Item", style = MaterialTheme.typography.titleLarge) },
+                title = { Text(if (editItemId != null) "Edit Inventory Item" else "Add Inventory Item", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Back")
@@ -131,25 +167,32 @@ fun AddItemScreen(
                                 val bufVal = bufferStock.toDoubleOrNull() ?: (minVal * 1.5)
                                 val statusVal = if (qtyVal <= minVal) "LOW_STOCK" else "FRESH"
 
-                                val newItem = InventoryItemEntity(
+                                val itemToSave = InventoryItemEntity(
+                                    id = editItemId ?: java.util.UUID.randomUUID().toString(),
                                     name = name.trim(),
                                     brand = brand.trim(),
-                                    category = selectedCategory.displayName,
+                                    productType = productType,
+                                    category = categoryInput.trim(),
                                     storageLocation = selectedLocationName,
                                     subLocation = subLocation.trim(),
                                     quantity = qtyVal,
                                     minStock = minVal,
                                     bufferStock = bufVal,
                                     unit = unit,
-                                    expiryDate = expiryDate,
+                                    expiryDate = if (productType == "PERISHABLE") expiryDate else "",
+                                    shelfLifeDays = if (productType == "PERISHABLE") shelfLifeDays.toIntOrNull() ?: 30 else 0,
                                     purchasePrice = purchasePrice.toDoubleOrNull() ?: 0.0,
                                     status = statusVal,
                                     notes = notes.trim(),
                                     barcode = barcode.trim()
                                 )
 
-                                addItemViewModel.saveItem(newItem)
-                                onItemSaved(newItem)
+                                if (editItemId != null) {
+                                    addItemViewModel.updateItem(itemToSave)
+                                } else {
+                                    addItemViewModel.saveItem(itemToSave)
+                                }
+                                onItemSaved(itemToSave)
                                 onNavigateBack()
                             }
                         },
@@ -157,7 +200,7 @@ fun AddItemScreen(
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
                     ) {
-                        Text("Save Item", color = Color.White)
+                        Text("Save Product", color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -173,14 +216,51 @@ fun AddItemScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Product Type Selector (Perishable vs Non-Perishable)
+            Text("Product Classification", style = MaterialTheme.typography.titleMedium.copy(color = PrimaryGreen, fontWeight = FontWeight.Bold))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                FilterChip(
+                    selected = productType == "PERISHABLE",
+                    onClick = {
+                        productType = "PERISHABLE"
+                        categoryInput = perishableCategories.first()
+                    },
+                    label = { Text("🥦 Perishable (Food / Expiry)") },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = PrimaryGreen,
+                        selectedLabelColor = Color.White
+                    ),
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp)
+                )
+                FilterChip(
+                    selected = productType == "NON_PERISHABLE",
+                    onClick = {
+                        productType = "NON_PERISHABLE"
+                        categoryInput = nonPerishableCategories.first()
+                    },
+                    label = { Text("📦 Non-Perishable") },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = PrimaryGreen,
+                        selectedLabelColor = Color.White
+                    ),
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp)
+                )
+            }
+
             // Basic Details Section
-            Text("Product Details", style = MaterialTheme.typography.titleMedium.copy(color = PrimaryGreen))
+            Text("Product Details", style = MaterialTheme.typography.titleMedium.copy(color = PrimaryGreen, fontWeight = FontWeight.Bold))
 
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Item Name *") },
-                placeholder = { Text("e.g. Basmati Rice") },
+                label = { Text("Product Name *") },
+                placeholder = { Text(if (productType == "PERISHABLE") "e.g. Basmati Rice" else "e.g. Cotton T-Shirt") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp)
@@ -190,22 +270,21 @@ fun AddItemScreen(
                 value = brand,
                 onValueChange = { brand = it },
                 label = { Text("Brand / Manufacturer") },
-                placeholder = { Text("e.g. India Gate") },
+                placeholder = { Text(if (productType == "PERISHABLE") "e.g. India Gate" else "e.g. Nike / Philips") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp)
             )
 
-            // Category Dropdown
+            // Category Selector Dropdown & Custom Category Typing
             ExposedDropdownMenuBox(
                 expanded = expandedCategory,
                 onExpandedChange = { expandedCategory = !expandedCategory }
             ) {
                 OutlinedTextField(
-                    value = selectedCategory.displayName,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Category") },
+                    value = categoryInput,
+                    onValueChange = { categoryInput = it },
+                    label = { Text("Category (Select or Type Custom)") },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedCategory) },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -216,11 +295,11 @@ fun AddItemScreen(
                     expanded = expandedCategory,
                     onDismissRequest = { expandedCategory = false }
                 ) {
-                    ProductCategory.entries.forEach { cat ->
+                    activeCategories.forEach { cat ->
                         DropdownMenuItem(
-                            text = { Text(cat.displayName) },
+                            text = { Text(cat) },
                             onClick = {
-                                selectedCategory = cat
+                                categoryInput = cat
                                 expandedCategory = false
                             }
                         )
@@ -229,7 +308,7 @@ fun AddItemScreen(
             }
 
             // Location Selector & Create Location
-            Text("Storage Location", style = MaterialTheme.typography.titleMedium.copy(color = PrimaryGreen))
+            Text("Storage Location", style = MaterialTheme.typography.titleMedium.copy(color = PrimaryGreen, fontWeight = FontWeight.Bold))
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ExposedDropdownMenuBox(
@@ -285,7 +364,7 @@ fun AddItemScreen(
             )
 
             // Quantities & Alert Settings
-            Text("Stock & Quantity Management", style = MaterialTheme.typography.titleMedium.copy(color = PrimaryGreen))
+            Text("Stock & Quantity Management", style = MaterialTheme.typography.titleMedium.copy(color = PrimaryGreen, fontWeight = FontWeight.Bold))
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -305,8 +384,7 @@ fun AddItemScreen(
                 ) {
                     OutlinedTextField(
                         value = unit,
-                        onValueChange = {},
-                        readOnly = true,
+                        onValueChange = { unit = it },
                         label = { Text("Unit") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedUnit) },
                         modifier = Modifier
@@ -353,8 +431,44 @@ fun AddItemScreen(
                 )
             }
 
-            // Price, Barcode & Calendar Expiry Date Picker
-            Text("Price & Dates", style = MaterialTheme.typography.titleMedium.copy(color = PrimaryGreen))
+            // Conditional Expiry Section for Perishable Products
+            if (productType == "PERISHABLE") {
+                Text("Expiry & Shelf Life (Perishable)", style = MaterialTheme.typography.titleMedium.copy(color = PrimaryGreen, fontWeight = FontWeight.Bold))
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        OutlinedTextField(
+                            value = expiryDate,
+                            onValueChange = { expiryDate = it },
+                            label = { Text("Expiry Date *") },
+                            readOnly = true,
+                            trailingIcon = {
+                                IconButton(onClick = { showDatePickerDialog = true }) {
+                                    Icon(Icons.Default.CalendarToday, contentDescription = "Pick Expiry Date from Calendar", tint = PrimaryGreen)
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { showDatePickerDialog = true },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                    }
+
+                    OutlinedTextField(
+                        value = shelfLifeDays,
+                        onValueChange = { shelfLifeDays = it },
+                        label = { Text("Shelf Life (Days)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                }
+            }
+
+            // Price & Barcode
+            Text("Price & Barcode", style = MaterialTheme.typography.titleMedium.copy(color = PrimaryGreen, fontWeight = FontWeight.Bold))
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -367,52 +481,33 @@ fun AddItemScreen(
                     shape = RoundedCornerShape(12.dp)
                 )
 
-                Box(modifier = Modifier.weight(1f)) {
-                    OutlinedTextField(
-                        value = expiryDate,
-                        onValueChange = { expiryDate = it },
-                        label = { Text("Expiry Date *") },
-                        readOnly = true,
-                        trailingIcon = {
-                            IconButton(onClick = { showDatePickerDialog = true }) {
-                                Icon(Icons.Default.CalendarToday, contentDescription = "Pick Expiry Date from Calendar", tint = PrimaryGreen)
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showDatePickerDialog = true },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                }
-            }
-
-            OutlinedTextField(
-                value = barcode,
-                onValueChange = { barcode = it },
-                label = { Text("Barcode") },
-                placeholder = { Text("8901234567890") },
-                trailingIcon = {
-                    IconButton(onClick = {
-                        try {
-                            barcodeScanner.startScan()
-                                .addOnSuccessListener { barcodeObj ->
-                                    val raw = barcodeObj.rawValue
-                                    if (!raw.isNullOrBlank()) {
-                                        barcode = raw
+                OutlinedTextField(
+                    value = barcode,
+                    onValueChange = { barcode = it },
+                    label = { Text("Barcode") },
+                    placeholder = { Text("8901234567890") },
+                    trailingIcon = {
+                        IconButton(onClick = {
+                            try {
+                                barcodeScanner.startScan()
+                                    .addOnSuccessListener { barcodeObj ->
+                                        val raw = barcodeObj.rawValue
+                                        if (!raw.isNullOrBlank()) {
+                                            barcode = raw
+                                        }
                                     }
-                                }
-                        } catch (e: Exception) {
-                            // Scanner fallback
+                            } catch (e: Exception) {
+                                // Scanner fallback
+                            }
+                        }) {
+                            Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan Barcode", tint = PrimaryGreen)
                         }
-                    }) {
-                        Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan Barcode", tint = PrimaryGreen)
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp)
-            )
+                    },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp)
+                )
+            }
 
             OutlinedTextField(
                 value = notes,
@@ -461,7 +556,7 @@ fun AddItemScreen(
                         value = newLocationInput,
                         onValueChange = { newLocationInput = it },
                         label = { Text("Location Name *") },
-                        placeholder = { Text("e.g. Wine Rack") },
+                        placeholder = { Text("e.g. Wardrobe, Garage") },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp)
                     )

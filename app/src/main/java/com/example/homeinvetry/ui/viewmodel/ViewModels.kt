@@ -40,7 +40,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
         val todayDate = try { sdf.parse(todayStr) } catch (e: Exception) { Date() }
 
         items.count { item ->
-            if (item.expiryDate.isNotBlank() && item.quantity > 0) {
+            if (item.expiryDate.isNotBlank() && item.quantity > 0 && item.productType == "PERISHABLE") {
                 try {
                     val expDate = sdf.parse(item.expiryDate.trim())
                     if (expDate != null && todayDate != null) {
@@ -53,13 +53,13 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-    // 4. Expired Items: Count of unique products where expiry date < today and stock > 0
+    // 4. Expired Items: Count of unique perishable products where expiry date < today and stock > 0
     val expiredItemsCount = inventoryRepo.getAllItems().map { items ->
         val todayStr = sdf.format(Date())
         val todayDate = try { sdf.parse(todayStr) } catch (e: Exception) { Date() }
 
         items.count { item ->
-            if (item.expiryDate.isNotBlank() && item.quantity > 0) {
+            if (item.expiryDate.isNotBlank() && item.quantity > 0 && item.productType == "PERISHABLE") {
                 try {
                     val expDate = sdf.parse(item.expiryDate.trim())
                     if (expDate != null && todayDate != null) {
@@ -84,7 +84,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
         val todayDate = try { sdf.parse(todayStr) } catch (e: Exception) { Date() }
 
         items.filter { item ->
-            if (item.expiryDate.isNotBlank() && item.quantity > 0) {
+            if (item.expiryDate.isNotBlank() && item.quantity > 0 && item.productType == "PERISHABLE") {
                 try {
                     val expDate = sdf.parse(item.expiryDate.trim())
                     if (expDate != null && todayDate != null) {
@@ -381,6 +381,8 @@ class AddItemViewModel(application: Application) : AndroidViewModel(application)
     val storageLocations: StateFlow<List<StorageLocationEntity>> = inventoryRepo.getAllLocations()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    fun getItem(id: String): Flow<InventoryItemEntity?> = inventoryRepo.getItemById(id)
+
     fun saveItem(item: InventoryItemEntity) {
         viewModelScope.launch {
             inventoryRepo.insertItem(item)
@@ -395,6 +397,12 @@ class AddItemViewModel(application: Application) : AndroidViewModel(application)
                     expiryDate = item.expiryDate
                 )
             )
+        }
+    }
+
+    fun updateItem(item: InventoryItemEntity) {
+        viewModelScope.launch {
+            inventoryRepo.updateItem(item)
         }
     }
 

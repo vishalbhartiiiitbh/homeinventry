@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -138,7 +139,7 @@ fun InventoryScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Selected Location Banner Card (Interactive!)
+            // Selected Location Banner Card
             item {
                 Card(
                     modifier = Modifier
@@ -231,12 +232,6 @@ fun InventoryScreen(
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                             )
                         }
-                        TextButton(onClick = { /* View Details */ }) {
-                            Text(
-                                text = "View Details →",
-                                style = MaterialTheme.typography.labelMedium.copy(color = PrimaryGreen, fontWeight = FontWeight.Bold)
-                            )
-                        }
                     }
 
                     // 4 Stat Circles
@@ -278,12 +273,23 @@ fun InventoryScreen(
                             Icon(
                                 imageVector = Icons.Default.Inbox,
                                 contentDescription = null,
-                                modifier = Modifier.size(48.dp),
+                                modifier = Modifier.size(56.dp),
                                 tint = SecondaryText
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text("No items in $displayedLocationTitle", style = MaterialTheme.typography.titleMedium)
-                            Text("Tap (+) or Scan Barcode to add items.", style = MaterialTheme.typography.bodySmall.copy(color = SecondaryText))
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text("No items in your inventory yet.", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text("Start adding your household products to keep everything organized.", style = MaterialTheme.typography.bodySmall.copy(color = SecondaryText), textAlign = TextAlign.Center)
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Button(
+                                onClick = { onNavigateToAddItem(selectedLocationName) },
+                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Add Your First Item", fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
@@ -395,12 +401,12 @@ fun InventoryScreen(
             title = { Text("Create New Storage Location") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Enter a name for your new household inventory location (e.g. Garage, Wine Cellar, Balcony).", style = MaterialTheme.typography.bodySmall)
+                    Text("Enter a name for your new household inventory location (e.g. Garage, Wardrobe, Bedroom).", style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(
                         value = newLocationInput,
                         onValueChange = { newLocationInput = it },
                         label = { Text("Location Name *") },
-                        placeholder = { Text("e.g. Garage Shelf") },
+                        placeholder = { Text("e.g. Wardrobe") },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp)
                     )
@@ -467,7 +473,7 @@ fun InventoryScreen(
             title = { Text("Delete Location '$locName'?") },
             text = {
                 Text(
-                    "Are you sure you want to delete this storage location from Room database?",
+                    "Are you sure you want to delete this storage location from Room database? Assigned items will be reassigned to 'Unassigned' safely.",
                     style = MaterialTheme.typography.bodyMedium
                 )
             },
@@ -636,22 +642,24 @@ fun PantryItemRowEntity(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "✔ ${item.quantity.toInt()} ${item.unit} • ${item.batchCount} Batch${if (item.batchCount > 1) "es" else ""}",
+                        text = "Location: ${item.storageLocation} • ${item.quantity.toInt()} ${item.unit}",
                         style = MaterialTheme.typography.bodyMedium.copy(
                             color = PrimaryGreen,
                             fontWeight = FontWeight.Medium,
                             fontSize = 13.sp
                         )
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "📅 Exp: ${item.expiryDate}",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = Color(0xFFE74C3C),
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.sp
+                    if (item.productType == "PERISHABLE" && item.expiryDate.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "📅 Exp: ${item.expiryDate}",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = Color(0xFFE74C3C),
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp
+                            )
                         )
-                    )
+                    }
                 }
             }
 
@@ -659,31 +667,20 @@ fun PantryItemRowEntity(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                // Quantity Dropdown Pill
+                // Quantity Pill
                 Surface(
                     shape = RoundedCornerShape(20.dp),
                     color = LightGreen,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = "${item.quantity.toInt()} ${item.unit}",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = PrimaryGreenDark
-                            )
-                        )
-                        Icon(
-                            imageVector = Icons.Default.KeyboardArrowDown,
-                            contentDescription = "Dropdown",
-                            tint = PrimaryGreenDark,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
+                    Text(
+                        text = "${item.quantity.toInt()} ${item.unit}",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = PrimaryGreenDark
+                        ),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
                 }
 
                 // 3-Dots Action Menu Button

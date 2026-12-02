@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
         SyncConflictEntity::class,
         NotificationEntity::class
     ],
-    version = 3,
+    version = 5,
     exportSchema = false
 )
 abstract class HomeStockDatabase : RoomDatabase() {

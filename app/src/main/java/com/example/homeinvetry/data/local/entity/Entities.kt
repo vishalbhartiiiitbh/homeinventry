@@ -9,6 +9,7 @@ data class InventoryItemEntity(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val name: String,
     val brand: String = "",
+    val productType: String = "PERISHABLE", // PERISHABLE, NON_PERISHABLE
     val category: String = "Other Food",
     val storageLocation: String = "Pantry",
     val subLocation: String = "",
@@ -18,6 +19,7 @@ data class InventoryItemEntity(
     val unit: String = "kg",
     val batchCount: Int = 1,
     val expiryDate: String = "",
+    val shelfLifeDays: Int = 0,
     val purchasePrice: Double = 0.0,
     val status: String = "FRESH", // FRESH, LOW_STOCK, EXPIRING_SOON, EXPIRED
     val notes: String = "",
