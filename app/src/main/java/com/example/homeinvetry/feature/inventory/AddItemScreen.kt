@@ -54,7 +54,11 @@ fun AddItemScreen(
     var productType by remember { mutableStateOf("PERISHABLE") } // PERISHABLE, NON_PERISHABLE
     var name by remember { mutableStateOf("") }
     var brand by remember { mutableStateOf("") }
-    var categoryInput by remember { mutableStateOf("Rice") }
+
+    val perishableCategories = listOf("Rice", "Wheat Flour", "Sugar", "Salt", "Pulses", "Cooking Oil", "Milk", "Vegetables", "Fruits", "Bakery Products", "Dairy Products", "Snacks", "Beverages", "Other Food Items")
+    val nonPerishableCategories = listOf("Clothes", "Shoes", "Bags", "Furniture", "Electronics", "Mobile Accessories", "Kitchen Appliances", "Utensils", "Tools", "Books", "Cleaning Equipment", "Household Accessories", "Other Household Items")
+
+    var categoryInput by remember { mutableStateOf(perishableCategories.first()) }
 
     val storageLocationsEntities by addItemViewModel.storageLocations.collectAsState()
     val locationsList = remember(storageLocationsEntities) {
@@ -81,10 +85,12 @@ fun AddItemScreen(
     var subLocation by remember { mutableStateOf("") }
     var quantity by remember { mutableStateOf("1.0") }
     var unit by remember { mutableStateOf("kg") }
-    var minStock by remember { mutableStateOf("1.0") }
-    var bufferStock by remember { mutableStateOf("2.0") }
-    var purchasePrice by remember { mutableStateOf("0.00") }
-    var shelfLifeDays by remember { mutableStateOf("30") }
+
+    // Optional Stock Alerts & Price for Non-Perishables
+    var minStock by remember { mutableStateOf("") }
+    var bufferStock by remember { mutableStateOf("") }
+    var purchasePrice by remember { mutableStateOf("") }
+    var shelfLifeDays by remember { mutableStateOf("") }
 
     val sdf = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()) }
     var expiryDate by remember { mutableStateOf(sdf.format(Date(System.currentTimeMillis() + 30L * 24 * 3600 * 1000))) }
@@ -109,21 +115,18 @@ fun AddItemScreen(
             subLocation = item.subLocation
             quantity = item.quantity.toString()
             unit = item.unit
-            minStock = item.minStock.toString()
-            bufferStock = item.bufferStock.toString()
-            purchasePrice = item.purchasePrice.toString()
+            minStock = if (item.minStock > 0.0) item.minStock.toString() else ""
+            bufferStock = if (item.bufferStock > 0.0) item.bufferStock.toString() else ""
+            purchasePrice = if (item.purchasePrice > 0.0) item.purchasePrice.toString() else ""
             expiryDate = if (item.expiryDate.isNotBlank()) item.expiryDate else expiryDate
-            shelfLifeDays = item.shelfLifeDays.toString()
+            shelfLifeDays = if (item.shelfLifeDays > 0) item.shelfLifeDays.toString() else ""
             notes = item.notes
             barcode = item.barcode
         }
     }
 
-    val perishableCategories = listOf("Rice", "Wheat Flour", "Sugar", "Salt", "Pulses", "Cooking Oil", "Milk", "Vegetables", "Fruits", "Bakery Products", "Dairy Products", "Snacks", "Beverages", "Other Food Items")
-    val nonPerishableCategories = listOf("Clothes", "Shoes", "Bags", "Furniture", "Electronics", "Mobile Accessories", "Kitchen Appliances", "Utensils", "Tools", "Books", "Cleaning Equipment", "Household Accessories", "Other Household Items")
     val activeCategories = if (productType == "PERISHABLE") perishableCategories else nonPerishableCategories
-
-    val unitsList = listOf("kg", "g", "litre", "ml", "pieces", "packets", "boxes", "bottles", "cans", "rolls", "sets")
+    val unitsList = if (productType == "PERISHABLE") listOf("kg", "g", "litre", "ml", "packets", "boxes", "bottles", "cans") else listOf("pieces", "items", "sets", "pairs", "boxes", "packets", "units")
 
     val barcodeScanner = remember(context) {
         val options = GmsBarcodeScannerOptions.Builder()
@@ -163,9 +166,9 @@ fun AddItemScreen(
                         onClick = {
                             if (name.isNotBlank()) {
                                 val qtyVal = quantity.toDoubleOrNull() ?: 1.0
-                                val minVal = minStock.toDoubleOrNull() ?: 1.0
-                                val bufVal = bufferStock.toDoubleOrNull() ?: (minVal * 1.5)
-                                val statusVal = if (qtyVal <= minVal) "LOW_STOCK" else "FRESH"
+                                val minVal = if (minStock.isBlank()) 0.0 else (minStock.toDoubleOrNull() ?: 0.0)
+                                val bufVal = if (bufferStock.isBlank()) 0.0 else (bufferStock.toDoubleOrNull() ?: 0.0)
+                                val statusVal = if (minVal > 0.0 && qtyVal <= minVal) "LOW_STOCK" else "FRESH"
 
                                 val itemToSave = InventoryItemEntity(
                                     id = editItemId ?: java.util.UUID.randomUUID().toString(),
@@ -180,7 +183,7 @@ fun AddItemScreen(
                                     bufferStock = bufVal,
                                     unit = unit,
                                     expiryDate = if (productType == "PERISHABLE") expiryDate else "",
-                                    shelfLifeDays = if (productType == "PERISHABLE") shelfLifeDays.toIntOrNull() ?: 30 else 0,
+                                    shelfLifeDays = if (productType == "PERISHABLE") shelfLifeDays.toIntOrNull() ?: 0 else 0,
                                     purchasePrice = purchasePrice.toDoubleOrNull() ?: 0.0,
                                     status = statusVal,
                                     notes = notes.trim(),
@@ -228,6 +231,8 @@ fun AddItemScreen(
                     onClick = {
                         productType = "PERISHABLE"
                         categoryInput = perishableCategories.first()
+                        unit = "kg"
+                        minStock = "1.0"
                     },
                     label = { Text("🥦 Perishable (Food / Expiry)") },
                     colors = FilterChipDefaults.filterChipColors(
@@ -242,6 +247,9 @@ fun AddItemScreen(
                     onClick = {
                         productType = "NON_PERISHABLE"
                         categoryInput = nonPerishableCategories.first()
+                        unit = "pieces"
+                        minStock = ""
+                        bufferStock = ""
                     },
                     label = { Text("📦 Non-Perishable") },
                     colors = FilterChipDefaults.filterChipColors(
@@ -413,7 +421,8 @@ fun AddItemScreen(
                 OutlinedTextField(
                     value = minStock,
                     onValueChange = { minStock = it },
-                    label = { Text("Minimum Stock Alert") },
+                    label = { Text(if (productType == "NON_PERISHABLE") "Minimum Stock Alert (Optional)" else "Minimum Stock Alert") },
+                    placeholder = { Text("Optional") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f),
                     singleLine = true,
@@ -423,7 +432,8 @@ fun AddItemScreen(
                 OutlinedTextField(
                     value = bufferStock,
                     onValueChange = { bufferStock = it },
-                    label = { Text("Target Buffer Stock") },
+                    label = { Text(if (productType == "NON_PERISHABLE") "Target Stock (Optional)" else "Target Buffer Stock") },
+                    placeholder = { Text("Optional") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f),
                     singleLine = true,
@@ -474,7 +484,8 @@ fun AddItemScreen(
                 OutlinedTextField(
                     value = purchasePrice,
                     onValueChange = { purchasePrice = it },
-                    label = { Text("Purchase Price ($)") },
+                    label = { Text("Purchase Price ($) (Optional)") },
+                    placeholder = { Text("0.00") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f),
                     singleLine = true,
@@ -484,7 +495,7 @@ fun AddItemScreen(
                 OutlinedTextField(
                     value = barcode,
                     onValueChange = { barcode = it },
-                    label = { Text("Barcode") },
+                    label = { Text("Barcode (Optional)") },
                     placeholder = { Text("8901234567890") },
                     trailingIcon = {
                         IconButton(onClick = {
@@ -512,8 +523,8 @@ fun AddItemScreen(
             OutlinedTextField(
                 value = notes,
                 onValueChange = { notes = it },
-                label = { Text("Notes / Usage Instructions") },
-                placeholder = { Text("Store in a cool dry place.") },
+                label = { Text("Notes / Usage Instructions (Optional)") },
+                placeholder = { Text("e.g. Dry clean only, store in dark place...") },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
             )
