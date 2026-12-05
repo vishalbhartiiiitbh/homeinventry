@@ -2,12 +2,14 @@ package com.example.homeinvetry.feature.dashboard
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
@@ -43,14 +45,20 @@ fun HomeScreen(
     val lowStockCount by dashboardViewModel.lowStockCount.collectAsState()
     val expiringCount by dashboardViewModel.expiringCount.collectAsState()
     val expiredCount by dashboardViewModel.expiredItemsCount.collectAsState()
-    val pendingShoppingCount by dashboardViewModel.pendingShoppingCount.collectAsState()
 
     val storageLocations by dashboardViewModel.storageLocations.collectAsState()
+
+    val isDark = isSystemInDarkTheme() || ThemeManager.currentThemeMode == ThemeMode.DARK
+
+    val totalCardBg = if (isDark) DarkCardTotalItems else LightCardTotalItems
+    val lowStockCardBg = if (isDark) DarkCardLowStock else LightCardLowStock
+    val expiringCardBg = if (isDark) DarkCardExpiring else LightCardExpiring
+    val expiredCardBg = if (isDark) DarkCardExpired else LightCardExpired
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(AppBackground)
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
     ) {
         // Top Logo Header
@@ -67,12 +75,13 @@ fun HomeScreen(
                 text = "Good Morning!",
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontWeight = FontWeight.Bold,
-                    fontSize = 26.sp
+                    fontSize = 26.sp,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
             )
             Text(
                 text = "Your household at a glance 👋",
-                style = MaterialTheme.typography.bodyMedium.copy(color = SecondaryText)
+                style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
             )
         }
 
@@ -88,9 +97,9 @@ fun HomeScreen(
                     value = "$totalItems",
                     title = "Total Items",
                     icon = Icons.Default.Category,
-                    containerColor = LightGreen,
-                    iconBgColor = Color.White,
-                    iconTint = PrimaryGreen,
+                    containerColor = totalCardBg,
+                    iconBgColor = MaterialTheme.colorScheme.surface,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigateToInventory(null) }
                 )
@@ -98,8 +107,8 @@ fun HomeScreen(
                     value = "$lowStockCount",
                     title = "Low Stock",
                     icon = Icons.Default.WarningAmber,
-                    containerColor = LightYellow,
-                    iconBgColor = Color.White,
+                    containerColor = lowStockCardBg,
+                    iconBgColor = MaterialTheme.colorScheme.surface,
                     iconTint = Color(0xFFE67E22),
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigateToInventory("LOW_STOCK") }
@@ -110,8 +119,8 @@ fun HomeScreen(
                     value = "$expiringCount",
                     title = "Expiring Soon",
                     icon = Icons.Default.MedicalServices,
-                    containerColor = LightYellow,
-                    iconBgColor = Color.White,
+                    containerColor = expiringCardBg,
+                    iconBgColor = MaterialTheme.colorScheme.surface,
                     iconTint = Color(0xFFE74C3C),
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigateToInventory("EXPIRING") }
@@ -120,8 +129,8 @@ fun HomeScreen(
                     value = "$expiredCount",
                     title = "Expired Items",
                     icon = Icons.Default.ReportProblem,
-                    containerColor = LightRed,
-                    iconBgColor = Color.White,
+                    containerColor = expiredCardBg,
+                    iconBgColor = MaterialTheme.colorScheme.surface,
                     iconTint = Color(0xFFC0392B),
                     modifier = Modifier.weight(1f),
                     onClick = onNavigateToExpiredItems
@@ -143,7 +152,8 @@ fun HomeScreen(
                 text = "Storage Locations",
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
+                    fontSize = 18.sp,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
             )
             TextButton(onClick = { onNavigateToInventory(null) }) {
@@ -151,15 +161,15 @@ fun HomeScreen(
                     Text(
                         text = "View All",
                         style = MaterialTheme.typography.labelLarge.copy(
-                            color = PrimaryGreen,
+                            color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
                         )
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Icon(
-                        imageVector = Icons.Default.ArrowForward,
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = null,
-                        tint = PrimaryGreen,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -186,13 +196,13 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     rowLocations.forEach { locationName ->
-                        val (bgColor, icon) = when (locationName.lowercase()) {
-                            "freezer" -> Pair(LightYellow, Icons.Default.AcUnit)
-                            "fridge" -> Pair(LightGreen, Icons.Default.AcUnit)
-                            "kitchen" -> Pair(LightBlue, Icons.Default.Countertops)
-                            "store room" -> Pair(Color(0xFFE0F7FA), Icons.Default.Inventory2)
-                            "bathroom" -> Pair(LightYellow, Icons.Default.Bathtub)
-                            else -> Pair(LightGreen, Icons.Default.Kitchen)
+                        val icon = when (locationName.lowercase()) {
+                            "freezer" -> Icons.Default.AcUnit
+                            "fridge" -> Icons.Default.AcUnit
+                            "kitchen" -> Icons.Default.Countertops
+                            "store room" -> Icons.Default.Inventory2
+                            "bathroom" -> Icons.Default.Bathtub
+                            else -> Icons.Default.Kitchen
                         }
 
                         Card(
@@ -200,8 +210,8 @@ fun HomeScreen(
                                 .weight(1f)
                                 .clip(RoundedCornerShape(18.dp))
                                 .clickable { onNavigateToInventory(locationName) },
-                            colors = CardDefaults.cardColors(containerColor = bgColor),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                         ) {
                             Row(
                                 modifier = Modifier
@@ -218,13 +228,13 @@ fun HomeScreen(
                                         modifier = Modifier
                                             .size(44.dp)
                                             .clip(RoundedCornerShape(12.dp))
-                                            .background(Color.White),
+                                            .background(MaterialTheme.colorScheme.primaryContainer),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = icon,
                                             contentDescription = locationName,
-                                            tint = PrimaryGreen,
+                                            tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(24.dp)
                                         )
                                     }
@@ -233,7 +243,8 @@ fun HomeScreen(
                                             text = locationName,
                                             style = MaterialTheme.typography.titleMedium.copy(
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 15.sp
+                                                fontSize = 15.sp,
+                                                color = MaterialTheme.colorScheme.onSurface
                                             ),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -241,7 +252,7 @@ fun HomeScreen(
                                         Text(
                                             text = "Location",
                                             style = MaterialTheme.typography.bodySmall.copy(
-                                                color = SecondaryText,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 fontSize = 12.sp
                                             )
                                         )
@@ -250,7 +261,7 @@ fun HomeScreen(
                                 Icon(
                                     imageVector = Icons.Default.ChevronRight,
                                     contentDescription = null,
-                                    tint = SecondaryText,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -272,7 +283,8 @@ fun HomeScreen(
                 text = "Quick Actions",
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
+                    fontSize = 18.sp,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
             )
             Spacer(modifier = Modifier.height(14.dp))
@@ -284,32 +296,32 @@ fun HomeScreen(
                 QuickActionButton(
                     title = "Add Item",
                     icon = Icons.Default.Add,
-                    containerColor = LightGreen,
-                    iconTint = PrimaryGreenDark,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     onClick = onNavigateToAddItem,
                     modifier = Modifier.weight(1f)
                 )
                 QuickActionButton(
                     title = "Search",
                     icon = Icons.Outlined.Search,
-                    containerColor = LightGreen,
-                    iconTint = PrimaryGreenDark,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     onClick = onNavigateToSearch,
                     modifier = Modifier.weight(1f)
                 )
                 QuickActionButton(
                     title = "Shopping",
                     icon = Icons.Default.ShoppingCart,
-                    containerColor = LightGreen,
-                    iconTint = PrimaryGreenDark,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     onClick = onNavigateToShopping,
                     modifier = Modifier.weight(1f)
                 )
                 QuickActionButton(
                     title = "Add Task",
                     icon = Icons.Default.CalendarToday,
-                    containerColor = LightGreen,
-                    iconTint = PrimaryGreenDark,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     onClick = onNavigateToReminders,
                     modifier = Modifier.weight(1f)
                 )

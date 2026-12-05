@@ -1,48 +1,61 @@
 package com.example.homeinvetry.ui.theme
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-val PrimaryGreen = Color(0xFF168A45)
-val PrimaryGreenDark = Color(0xFF116D36)
-val LightGreen = Color(0xFFE7F4D8)
+// Light Mode Palette
+val LightPrimary = Color(0xFF18834D)
+val LightOnPrimary = Color(0xFFFFFFFF)
+val LightPrimaryContainer = Color(0xFFDDF3E5)
+val LightOnPrimaryContainer = Color(0xFF073B24)
+val LightSecondary = Color(0xFF397D68)
+val LightBackground = Color(0xFFF8FAF8)
+val LightSurface = Color(0xFFFFFFFF)
+val LightSurfaceVariant = Color(0xFFEDF2EE)
+val LightOnBackground = Color(0xFF18221C)
+val LightOnSurface = Color(0xFF18221C)
+val LightOnSurfaceVariant = Color(0xFF505F55)
+val LightOutline = Color(0xFFCBD5CE)
+val LightError = Color(0xFFBA3030)
+
+// Dark Mode Palette
+val DarkPrimary = Color(0xFF75D6A0)
+val DarkOnPrimary = Color(0xFF073B24)
+val DarkPrimaryContainer = Color(0xFF174C35)
+val DarkOnPrimaryContainer = Color(0xFFDDF3E5)
+val DarkSecondary = Color(0xFF9CCBB5)
+val DarkBackground = Color(0xFF101512)
+val DarkSurface = Color(0xFF191F1B)
+val DarkSurfaceVariant = Color(0xFF252D28)
+val DarkOnBackground = Color(0xFFE5EEE8)
+val DarkOnSurface = Color(0xFFE5EEE8)
+val DarkOnSurfaceVariant = Color(0xFFA2B0A7)
+val DarkOutline = Color(0xFF46534A)
+val DarkError = Color(0xFFFFB4AB)
+
+// Legacy alias compatibility
+val PrimaryGreen = LightPrimary
+val PrimaryGreenDark = LightOnPrimaryContainer
+val LightGreen = LightPrimaryContainer
 val LightYellow = Color(0xFFFFF2D2)
 val LightBlue = Color(0xFFDDEBF7)
 val LightRed = Color(0xFFFCE3E5)
-val AppBackground = Color(0xFFFAFBF8)
-val SurfaceCard = Color(0xFFFFFFFF)
-val MainText = Color(0xFF171A1C)
-val SecondaryText = Color(0xFF73777B)
-val BorderOutline = Color(0xFFE2E8F0)
+val AppBackground = LightBackground
+val MainText = LightOnBackground
+val SecondaryText = LightOnSurfaceVariant
+val BorderOutline = LightOutline
 
-// Dark theme colors
-val DarkBackground = Color(0xFF121416)
-val DarkSurfaceCard = Color(0xFF1E2226)
-val DarkMainText = Color(0xFFE6E8EA)
-val DarkSecondaryText = Color(0xFF9DA2A8)
-val DarkPrimaryGreen = Color(0xFF2ECC71)
-val DarkLightGreen = Color(0xFF1B382B)
-val DarkLightYellow = Color(0xFF3D3520)
-val DarkLightBlue = Color(0xFF1E3246)
-val DarkLightRed = Color(0xFF422125)
+// Dashboard Stat Card Pastel Containers (Light vs Dark)
+val LightCardTotalItems = Color(0xFFDDF3E5)
+val DarkCardTotalItems = Color(0xFF174C35)
 
-@Composable
-fun adaptiveLightGreen(isDark: Boolean = MaterialTheme.colorScheme.background == DarkBackground): Color {
-    return if (isDark) DarkLightGreen else LightGreen
-}
+val LightCardLowStock = Color(0xFFFFF2D2)
+val DarkCardLowStock = Color(0xFF3D3520)
 
-@Composable
-fun adaptiveLightYellow(isDark: Boolean = MaterialTheme.colorScheme.background == DarkBackground): Color {
-    return if (isDark) DarkLightYellow else LightYellow
-}
+val LightCardExpiring = Color(0xFFFFE8D6)
+val DarkCardExpiring = Color(0xFF3A2C1A)
 
-@Composable
-fun adaptiveLightBlue(isDark: Boolean = MaterialTheme.colorScheme.background == DarkBackground): Color {
-    return if (isDark) DarkLightBlue else LightBlue
-}
+val LightCardExpired = Color(0xFFFCE3E5)
+val DarkCardExpired = Color(0xFF422125)
 
-@Composable
-fun adaptiveLightRed(isDark: Boolean = MaterialTheme.colorScheme.background == DarkBackground): Color {
-    return if (isDark) DarkLightRed else LightRed
-}
+val LightCardShopping = Color(0xFFDDEBF7)
+val DarkCardShopping = Color(0xFF1E3246)
