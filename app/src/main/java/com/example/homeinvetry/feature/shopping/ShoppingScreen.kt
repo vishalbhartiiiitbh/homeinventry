@@ -2,6 +2,7 @@ package com.example.homeinvetry.feature.shopping
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -43,8 +44,6 @@ fun ShoppingScreen(
     var newItemText by remember { mutableStateOf("") }
 
     val pendingItems = shoppingList.filter { !it.isPurchased || it.confirmationStatus == "PENDING" }
-    val awaitingItems = shoppingList.filter { it.isPurchased && it.confirmationStatus == "AWAITING_CONFIRMATION" }
-    val completedItems = shoppingList.filter { it.isPurchased && it.confirmationStatus == "COMPLETED" }
     val purchasedItems = shoppingList.filter { it.isPurchased }
 
     var itemToConfirm by remember { mutableStateOf<ShoppingItemEntity?>(null) }
@@ -86,7 +85,7 @@ fun ShoppingScreen(
                             .padding(16.dp)
                             .height(52.dp),
                         shape = RoundedCornerShape(26.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
                         Icon(
                             imageVector = Icons.Default.ShoppingCart,
@@ -112,7 +111,7 @@ fun ShoppingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(AppBackground),
+                .background(MaterialTheme.colorScheme.background),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -127,7 +126,7 @@ fun ShoppingScreen(
                         onClick = { selectedFilter = "All" },
                         label = { Text("All (${shoppingList.size})") },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = PrimaryGreen,
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
                             selectedLabelColor = Color.White
                         ),
                         shape = RoundedCornerShape(20.dp)
@@ -137,7 +136,7 @@ fun ShoppingScreen(
                         onClick = { selectedFilter = "Pending" },
                         label = { Text("Pending (${pendingItems.size})") },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = PrimaryGreen,
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
                             selectedLabelColor = Color.White
                         ),
                         shape = RoundedCornerShape(20.dp)
@@ -147,7 +146,7 @@ fun ShoppingScreen(
                         onClick = { selectedFilter = "Purchased" },
                         label = { Text("Purchased (${purchasedItems.size})") },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = PrimaryGreen,
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
                             selectedLabelColor = Color.White
                         ),
                         shape = RoundedCornerShape(20.dp)
@@ -161,7 +160,7 @@ fun ShoppingScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(LightGreen)
+                        .background(MaterialTheme.colorScheme.primaryContainer)
                         .padding(horizontal = 14.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -169,7 +168,7 @@ fun ShoppingScreen(
                     TextField(
                         value = newItemText,
                         onValueChange = { newItemText = it },
-                        placeholder = { Text("Add Item to Shopping List...", color = PrimaryGreenDark) },
+                        placeholder = { Text("Add Item to Shopping List...", color = MaterialTheme.colorScheme.onPrimaryContainer) },
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = Color.Transparent,
                             unfocusedContainerColor = Color.Transparent,
@@ -189,7 +188,7 @@ fun ShoppingScreen(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(PrimaryGreen)
+                            .background(MaterialTheme.colorScheme.primary)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Add,
@@ -224,7 +223,7 @@ fun ShoppingScreen(
                         text = "Purchased History & Confirmations",
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
-                            color = MainText
+                            color = MaterialTheme.colorScheme.onBackground
                         ),
                         modifier = Modifier.padding(top = 8.dp)
                     )
@@ -277,6 +276,7 @@ fun ShoppingRowCardEntity(
 ) {
     val isAwaiting = item.isPurchased && item.confirmationStatus == "AWAITING_CONFIRMATION"
     val isCompleted = item.isPurchased && item.confirmationStatus == "COMPLETED"
+    val isDark = isSystemInDarkTheme() || ThemeManager.currentThemeMode == ThemeMode.DARK
 
     Card(
         modifier = Modifier
@@ -284,8 +284,8 @@ fun ShoppingRowCardEntity(
             .clip(RoundedCornerShape(16.dp)),
         colors = CardDefaults.cardColors(
             containerColor = when {
-                isAwaiting -> LightYellow
-                isCompleted -> LightGreen
+                isAwaiting -> if (isDark) DarkCardLowStock else LightYellow
+                isCompleted -> if (isDark) DarkCardTotalItems else LightGreen
                 else -> MaterialTheme.colorScheme.surface
             }
         ),
@@ -309,14 +309,14 @@ fun ShoppingRowCardEntity(
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = "Purchased",
-                            tint = PrimaryGreen,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(24.dp)
                         )
                     } else {
                         Icon(
                             imageVector = Icons.Default.RadioButtonUnchecked,
                             contentDescription = "Pending",
-                            tint = SecondaryText,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -327,7 +327,7 @@ fun ShoppingRowCardEntity(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color.White),
+                        .background(MaterialTheme.colorScheme.surface),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(text = item.iconEmoji, fontSize = 22.sp)
@@ -339,6 +339,7 @@ fun ShoppingRowCardEntity(
                             text = "${item.name} (${item.actualPurchasedQuantity?.let { "${it.toInt()} ${item.unit}" } ?: "${item.requiredQuantity.toInt()} ${item.unit}"})",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 textDecoration = if (isCompleted) TextDecoration.LineThrough else TextDecoration.None
                             )
                         )
@@ -347,12 +348,12 @@ fun ShoppingRowCardEntity(
                     if (isAwaiting) {
                         Text(
                             text = "Purchased • Awaiting Inventory Confirmation",
-                            style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFFB78103), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFFE67E22), fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         )
                     } else if (isCompleted) {
                         Text(
                             text = "Completed • Added to Inventory",
-                            style = MaterialTheme.typography.bodySmall.copy(color = PrimaryGreenDark, fontSize = 11.sp)
+                            style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
                         )
                     }
                 }
@@ -362,7 +363,7 @@ fun ShoppingRowCardEntity(
                 if (isAwaiting) {
                     Button(
                         onClick = onConfirmClick,
-                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                     ) {
@@ -374,7 +375,7 @@ fun ShoppingRowCardEntity(
                     Icon(
                         imageVector = Icons.Default.DeleteOutline,
                         contentDescription = "Delete",
-                        tint = SecondaryText,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(22.dp)
                     )
                 }

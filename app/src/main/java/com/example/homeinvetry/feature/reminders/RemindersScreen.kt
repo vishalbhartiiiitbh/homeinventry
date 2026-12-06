@@ -2,6 +2,7 @@ package com.example.homeinvetry.feature.reminders
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -52,7 +53,7 @@ fun RemindersScreen(
                 navigationIcon = {
                     IconButton(onClick = { /* Notifications */ }) {
                         Box(contentAlignment = Alignment.TopEnd) {
-                            Icon(Icons.Outlined.Notifications, contentDescription = "Reminders", tint = MainText, modifier = Modifier.size(26.dp))
+                            Icon(Icons.Outlined.Notifications, contentDescription = "Reminders", tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(26.dp))
                             Box(
                                 modifier = Modifier
                                     .size(9.dp)
@@ -67,7 +68,7 @@ fun RemindersScreen(
                         Icon(Icons.Outlined.Search, contentDescription = "Search")
                     }
                     IconButton(onClick = { showAddReminderDialog = true }) {
-                        Icon(Icons.Default.Add, contentDescription = "Add Reminder", tint = PrimaryGreen)
+                        Icon(Icons.Default.Add, contentDescription = "Add Reminder", tint = MaterialTheme.colorScheme.primary)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -76,7 +77,7 @@ fun RemindersScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddReminderDialog = true },
-                containerColor = PrimaryGreen,
+                containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = Color.White,
                 shape = CircleShape,
                 modifier = Modifier.padding(bottom = 16.dp, end = 8.dp)
@@ -90,7 +91,7 @@ fun RemindersScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(AppBackground),
+                .background(MaterialTheme.colorScheme.background),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -105,7 +106,7 @@ fun RemindersScreen(
                             onClick = { selectedFilter = null },
                             label = { Text("All") },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = PrimaryGreen,
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
                                 selectedLabelColor = Color.White
                             ),
                             shape = RoundedCornerShape(20.dp)
@@ -123,7 +124,7 @@ fun RemindersScreen(
                             onClick = { selectedFilter = if (selectedFilter == type.name) null else type.name },
                             label = { Text(label) },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = PrimaryGreen,
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
                                 selectedLabelColor = Color.White
                             ),
                             shape = RoundedCornerShape(20.dp)
@@ -146,11 +147,11 @@ fun RemindersScreen(
                                 imageVector = Icons.Default.Event,
                                 contentDescription = null,
                                 modifier = Modifier.size(48.dp),
-                                tint = SecondaryText
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text("No reminders or household tasks", style = MaterialTheme.typography.titleMedium)
-                            Text("Tap (+) to add a reminder or task.", style = MaterialTheme.typography.bodySmall.copy(color = SecondaryText))
+                            Text("No reminders or household tasks", style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface))
+                            Text("Tap (+) to add a reminder or task.", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                         }
                     }
                 }
@@ -211,7 +212,7 @@ fun RemindersScreen(
                             showAddReminderDialog = false
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) { Text("Save Task") }
             },
             dismissButton = {
@@ -227,11 +228,13 @@ fun ReminderCardViewEntity(
     onToggleComplete: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val isDark = isSystemInDarkTheme() || ThemeManager.currentThemeMode == ThemeMode.DARK
+
     val (cardBg, btnBg, btnTextTint) = when (reminder.type) {
-        "EXPIRY" -> Triple(LightRed, Color(0xFFFADBD8), Color(0xFFC0392B))
-        "REFILL" -> Triple(LightYellow, Color(0xFFFCF3CF), Color(0xFFB78103))
-        "MAINTENANCE" -> Triple(LightBlue, Color(0xFFD6EAF8), Color(0xFF1E3246))
-        else -> Triple(LightGreen, Color(0xFFD4EFDF), PrimaryGreenDark)
+        "EXPIRY" -> Triple(if (isDark) DarkCardExpired else LightRed, Color(0xFFFADBD8), Color(0xFFC0392B))
+        "REFILL" -> Triple(if (isDark) DarkCardLowStock else LightYellow, Color(0xFFFCF3CF), Color(0xFFB78103))
+        "MAINTENANCE" -> Triple(if (isDark) DarkCardShopping else LightBlue, Color(0xFFD6EAF8), Color(0xFF1E3246))
+        else -> Triple(if (isDark) DarkCardTotalItems else LightGreen, Color(0xFFD4EFDF), PrimaryGreenDark)
     }
 
     Card(
@@ -258,7 +261,7 @@ fun ReminderCardViewEntity(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White),
+                        .background(MaterialTheme.colorScheme.surface),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(text = reminder.iconEmoji, fontSize = 24.sp)
@@ -269,14 +272,15 @@ fun ReminderCardViewEntity(
                         text = reminder.title,
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
+                            fontSize = 15.sp,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = reminder.description,
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            color = SecondaryText,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 13.sp
                         )
                     )
