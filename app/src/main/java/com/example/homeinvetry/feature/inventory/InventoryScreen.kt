@@ -106,7 +106,7 @@ fun InventoryScreen(
                             onNavigateToAddItem(selectedLocationName)
                         }
                     }) {
-                        Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan Barcode to Find or Add", tint = PrimaryGreen)
+                        Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan Barcode to Find or Add", tint = MaterialTheme.colorScheme.primary)
                     }
                     IconButton(onClick = onNavigateToSearch) {
                         Icon(Icons.Outlined.Search, contentDescription = "Search")
@@ -121,7 +121,7 @@ fun InventoryScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { onNavigateToAddItem(selectedLocationName) },
-                containerColor = PrimaryGreen,
+                containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = Color.White,
                 shape = CircleShape,
                 modifier = Modifier.padding(bottom = 16.dp, end = 8.dp)
@@ -146,8 +146,8 @@ fun InventoryScreen(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(20.dp))
                         .clickable { showLocationSelectorDialog = true },
-                    colors = CardDefaults.cardColors(containerColor = LightYellow),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
                     Row(
                         modifier = Modifier
@@ -164,13 +164,13 @@ fun InventoryScreen(
                                 modifier = Modifier
                                     .size(52.dp)
                                     .clip(RoundedCornerShape(14.dp))
-                                    .background(Color.White),
+                                    .background(MaterialTheme.colorScheme.primaryContainer),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = selectedLocationIcon,
                                     contentDescription = displayedLocationTitle,
-                                    tint = PrimaryGreen,
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(28.dp)
                                 )
                             }
@@ -183,26 +183,30 @@ fun InventoryScreen(
                                         text = displayedLocationTitle,
                                         style = MaterialTheme.typography.headlineMedium.copy(
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 22.sp
+                                            fontSize = 22.sp,
+                                            color = MaterialTheme.colorScheme.onSurface
                                         )
                                     )
                                     Icon(
                                         imageVector = Icons.Default.KeyboardArrowDown,
                                         contentDescription = "Switch Location",
-                                        tint = PrimaryGreenDark,
+                                        tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(22.dp)
                                     )
                                 }
                                 Text(
                                     text = "$displayedItemCount Items • Tap to switch or add new",
-                                    style = MaterialTheme.typography.bodyMedium.copy(color = SecondaryText, fontSize = 12.sp)
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontSize = 12.sp
+                                    )
                                 )
                             }
                         }
                         Icon(
                             imageVector = Icons.Default.ChevronRight,
                             contentDescription = null,
-                            tint = MainText,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -224,12 +228,12 @@ fun InventoryScreen(
                             Icon(
                                 imageVector = Icons.Default.BarChart,
                                 contentDescription = null,
-                                tint = PrimaryGreen,
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
                                 text = "Quick Stats",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
                             )
                         }
                     }
@@ -244,10 +248,10 @@ fun InventoryScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        QuickStatCircle(count = "$inStockCount", label = "In Stock", color = PrimaryGreen, bgColor = LightGreen, modifier = Modifier.weight(1f))
-                        QuickStatCircle(count = "$lowStockCount", label = "Low Stock", color = Color(0xFFE67E22), bgColor = LightYellow, modifier = Modifier.weight(1f))
-                        QuickStatCircle(count = "$expiringCount", label = "Expiring", color = Color(0xFFE74C3C), bgColor = LightRed, modifier = Modifier.weight(1f))
-                        QuickStatCircle(count = "$expiredCount", label = "Expired", color = SecondaryText, bgColor = Color(0xFFECEFF1), modifier = Modifier.weight(1f))
+                        QuickStatCircle(count = "$inStockCount", label = "In Stock", color = MaterialTheme.colorScheme.primary, bgColor = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.weight(1f))
+                        QuickStatCircle(count = "$lowStockCount", label = "Low Stock", color = Color(0xFFE67E22), bgColor = Color(0xFFFFF2D2), modifier = Modifier.weight(1f))
+                        QuickStatCircle(count = "$expiringCount", label = "Expiring", color = Color(0xFFE74C3C), bgColor = Color(0xFFFFE8D6), modifier = Modifier.weight(1f))
+                        QuickStatCircle(count = "$expiredCount", label = "Expired", color = Color(0xFFC0392B), bgColor = Color(0xFFFCE3E5), modifier = Modifier.weight(1f))
                     }
                 }
             }
@@ -256,7 +260,7 @@ fun InventoryScreen(
             item {
                 Text(
                     text = "Items in $displayedLocationTitle",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
                 )
             }
 
@@ -274,16 +278,16 @@ fun InventoryScreen(
                                 imageVector = Icons.Default.Inbox,
                                 contentDescription = null,
                                 modifier = Modifier.size(56.dp),
-                                tint = SecondaryText
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(10.dp))
-                            Text("No items in your inventory yet.", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                            Text("No items in your inventory yet.", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
                             Spacer(modifier = Modifier.height(4.dp))
-                            Text("Start adding your household products to keep everything organized.", style = MaterialTheme.typography.bodySmall.copy(color = SecondaryText), textAlign = TextAlign.Center)
+                            Text("Start adding your household products to keep everything organized.", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant), textAlign = TextAlign.Center)
                             Spacer(modifier = Modifier.height(16.dp))
                             Button(
                                 onClick = { onNavigateToAddItem(selectedLocationName) },
-                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = null)
@@ -322,7 +326,7 @@ fun InventoryScreen(
                 ) {
                     Text(
                         "Choose which household storage location to view or manage:",
-                        style = MaterialTheme.typography.bodySmall.copy(color = SecondaryText)
+                        style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                     )
                     Spacer(modifier = Modifier.height(4.dp))
 
@@ -379,9 +383,9 @@ fun InventoryScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = null, tint = PrimaryGreen)
+                        Icon(Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("+ Create New Storage Location", color = PrimaryGreen, fontWeight = FontWeight.Bold)
+                        Text("+ Create New Storage Location", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     }
                 }
             },
@@ -423,7 +427,7 @@ fun InventoryScreen(
                             showCreateLocationDialog = false
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
                     Text("Create Location")
                 }
@@ -515,7 +519,7 @@ fun LocationOptionRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .clickable { onClick() },
-        color = if (isSelected) LightGreen else MaterialTheme.colorScheme.surface
+        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
     ) {
         Row(
             modifier = Modifier
@@ -531,14 +535,14 @@ fun LocationOptionRow(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (isSelected) PrimaryGreenDark else SecondaryText,
+                    tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(22.dp)
                 )
                 Text(
                     text = name,
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected) PrimaryGreenDark else MainText
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                     )
                 )
             }
@@ -588,7 +592,11 @@ fun QuickStatCircle(
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(color = SecondaryText, fontSize = 11.sp),
+            style = MaterialTheme.typography.labelSmall.copy(
+                color = MaterialTheme.colorScheme.onBackground,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium
+            ),
             maxLines = 1
         )
     }
@@ -627,7 +635,7 @@ fun PantryItemRowEntity(
                     modifier = Modifier
                         .size(52.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(LightYellow),
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(text = item.iconEmoji, fontSize = 24.sp)
@@ -636,7 +644,10 @@ fun PantryItemRowEntity(
                 Column {
                     Text(
                         text = item.name,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -644,7 +655,7 @@ fun PantryItemRowEntity(
                     Text(
                         text = "Location: ${item.storageLocation} • ${item.quantity.toInt()} ${item.unit}",
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            color = PrimaryGreen,
+                            color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Medium,
                             fontSize = 13.sp
                         )
@@ -670,14 +681,14 @@ fun PantryItemRowEntity(
                 // Quantity Pill
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = LightGreen,
+                    color = MaterialTheme.colorScheme.primaryContainer,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 ) {
                     Text(
                         text = "${item.quantity.toInt()} ${item.unit}",
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = PrimaryGreenDark
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
                         ),
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                     )
@@ -689,7 +700,7 @@ fun PantryItemRowEntity(
                         Icon(
                             imageVector = Icons.Default.MoreVert,
                             contentDescription = "More Options",
-                            tint = SecondaryText,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                     }
