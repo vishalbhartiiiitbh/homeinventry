@@ -12,6 +12,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -53,7 +55,7 @@ fun AboutScreen(
                 title = { Text("About HomeStock", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -65,7 +67,7 @@ fun AboutScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(AppBackground)
+                .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -84,7 +86,7 @@ fun AboutScreen(
                         modifier = Modifier
                             .size(72.dp)
                             .clip(RoundedCornerShape(18.dp))
-                            .background(LightGreen),
+                            .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
@@ -94,13 +96,13 @@ fun AboutScreen(
                         )
                     }
                     Spacer(modifier = Modifier.height(10.dp))
-                    Text("HomeStock", style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold))
-                    Text("Version $versionName ($versionCode)", style = MaterialTheme.typography.bodyMedium.copy(color = PrimaryGreen, fontWeight = FontWeight.Bold))
-                    Text("Package: ${context.packageName}", style = MaterialTheme.typography.labelSmall.copy(color = SecondaryText))
+                    Text("HomeStock", style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
+                    Text("Version $versionName ($versionCode)", style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold))
+                    Text("Package: ${context.packageName}", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
                         text = "HomeStock is a smart household inventory management application that helps users track groceries, household products, storage locations, expiry dates, shopping lists, purchases, and household reminders in one place.",
-                        style = MaterialTheme.typography.bodySmall.copy(color = SecondaryText, fontSize = 12.sp),
+                        style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -121,10 +123,10 @@ fun AboutScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Icon(Icons.Outlined.HelpOutline, contentDescription = null, tint = PrimaryGreen)
-                            Text("Support & Help Center", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+                            Icon(Icons.AutoMirrored.Outlined.HelpOutline, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Text("Support & Help Center", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
                         }
-                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = SecondaryText)
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     HorizontalDivider()
                     Row(
@@ -135,16 +137,16 @@ fun AboutScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Icon(Icons.Outlined.Code, contentDescription = null, tint = PrimaryGreen)
-                            Text("Open Source Licenses & Credits", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+                            Icon(Icons.Outlined.Code, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Text("Open Source Licenses & Credits", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
                         }
-                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = SecondaryText)
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
 
             // Application Features Breakdown
-            Text("Complete Feature Overview", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            Text("Complete Feature Overview", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground))
 
             FeatureCategoryCard("A. Home Dashboard", listOf("Total Items counter across all locations", "Low Stock & Expiring Soon live statistics", "Expired Items tracking", "Storage Location Overview grid", "Quick Action shortcuts"))
             FeatureCategoryCard("B. Inventory Management", listOf("Add/Edit/Delete products with Room persistence", "Category classification & unit selection", "Minimum stock & target buffer stock thresholds", "Barcode scanning via Google Play Services Code Scanner", "Stock history & transaction logging"))
@@ -154,7 +156,7 @@ fun AboutScreen(
             FeatureCategoryCard("F. Reminders & Tasks", listOf("Expiry, Refill, Maintenance, and Custom Reminders", "In-App Notification Center with unread counter", "5 Android Notification Channels"))
 
             // How HomeStock Works Guide
-            Text("How to Use HomeStock", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            Text("How to Use HomeStock", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -171,7 +173,7 @@ fun AboutScreen(
             }
 
             // Permissions Info Section
-            Text("App Permissions", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            Text("App Permissions", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -179,9 +181,9 @@ fun AboutScreen(
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("• Notifications: Delivers expiry, low stock & task alerts.", style = MaterialTheme.typography.bodySmall)
-                    Text("• Camera: Scans barcodes via Google Code Scanner API.", style = MaterialTheme.typography.bodySmall)
-                    Text("• Biometrics: Unlocks app when App Lock is enabled.", style = MaterialTheme.typography.bodySmall)
+                    Text("• Notifications: Delivers expiry, low stock & task alerts.", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                    Text("• Camera: Scans barcodes via Google Code Scanner API.", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                    Text("• Biometrics: Unlocks app when App Lock is enabled.", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
 
                     Spacer(modifier = Modifier.height(4.dp))
                     OutlinedButton(
@@ -194,16 +196,16 @@ fun AboutScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Icon(Icons.Outlined.Settings, contentDescription = null, tint = PrimaryGreen)
+                        Icon(Icons.Outlined.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Open App System Settings", color = PrimaryGreen, fontWeight = FontWeight.Bold)
+                        Text("Open App System Settings", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     }
                 }
             }
 
             // Copyright Footer
             Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                Text("© 2026 HomeStock Engineering. All rights reserved.", style = MaterialTheme.typography.labelSmall.copy(color = SecondaryText))
+                Text("© 2026 HomeStock Engineering. All rights reserved.", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
             }
         }
     }
@@ -217,9 +219,9 @@ fun FeatureCategoryCard(title: String, items: List<String>) {
         shape = RoundedCornerShape(14.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = PrimaryGreenDark))
+            Text(title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary))
             items.forEach { itemText ->
-                Text("• $itemText", style = MaterialTheme.typography.bodySmall.copy(color = SecondaryText))
+                Text("• $itemText", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
             }
         }
     }
@@ -233,13 +235,13 @@ fun GuideStepItem(step: String, text: String) {
     ) {
         Surface(
             shape = CircleShape,
-            color = PrimaryGreen,
+            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(24.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(step, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
-        Text(text, style = MaterialTheme.typography.bodySmall)
+        Text(text, style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurface))
     }
 }

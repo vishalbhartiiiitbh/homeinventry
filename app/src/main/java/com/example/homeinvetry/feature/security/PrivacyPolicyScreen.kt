@@ -1,12 +1,13 @@
 package com.example.homeinvetry.feature.security
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Policy
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -23,13 +24,16 @@ fun PrivacyPolicyScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isDark = isSystemInDarkTheme() || ThemeManager.currentThemeMode == ThemeMode.DARK
+    val headerBg = if (isDark) DarkCardTotalItems else LightGreen
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Privacy Policy", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -41,14 +45,14 @@ fun PrivacyPolicyScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(AppBackground)
+                .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = LightGreen,
+                color = headerBg,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -56,10 +60,10 @@ fun PrivacyPolicyScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(Icons.Outlined.Policy, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(32.dp))
+                    Icon(Icons.Outlined.Policy, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
                     Column {
-                        Text("Privacy Policy Summary", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = PrimaryGreenDark))
-                        Text("Strict Local-Only Storage • Zero Tracking", style = MaterialTheme.typography.bodySmall.copy(color = SecondaryText))
+                        Text("Privacy Policy Summary", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
+                        Text("Strict Local-Only Storage • Zero Tracking", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                     }
                 }
             }
@@ -85,8 +89,8 @@ fun PolicySection(title: String, body: String) {
         shape = RoundedCornerShape(14.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
-            Text(body, style = MaterialTheme.typography.bodyMedium.copy(color = SecondaryText, lineHeight = 20.sp))
+            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
+            Text(body, style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 20.sp))
         }
     }
 }

@@ -2,6 +2,7 @@ package com.example.homeinvetry.feature.notifications
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -86,7 +87,7 @@ fun NotificationScreen(
                 actions = {
                     if (notificationsList.any { !it.isRead }) {
                         TextButton(onClick = { notificationViewModel.markAllAsRead() }) {
-                            Text("Mark All Read", color = PrimaryGreen, fontWeight = FontWeight.Bold)
+                            Text("Mark All Read", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         }
                     }
                     if (notificationsList.isNotEmpty()) {
@@ -104,7 +105,7 @@ fun NotificationScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(AppBackground)
+                .background(MaterialTheme.colorScheme.background)
         ) {
             // Filter Pills Row
             LazyRow(
@@ -125,7 +126,7 @@ fun NotificationScreen(
                         onClick = { selectedFilter = key },
                         label = { Text(label) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = PrimaryGreen,
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
                             selectedLabelColor = Color.White
                         ),
                         shape = RoundedCornerShape(20.dp)
@@ -145,11 +146,11 @@ fun NotificationScreen(
                             imageVector = Icons.Outlined.NotificationsOff,
                             contentDescription = null,
                             modifier = Modifier.size(56.dp),
-                            tint = SecondaryText
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("No notifications", style = MaterialTheme.typography.titleMedium)
-                        Text("You're all caught up! New alerts will appear here.", style = MaterialTheme.typography.bodySmall.copy(color = SecondaryText))
+                        Text("No notifications", style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface))
+                        Text("You're all caught up! New alerts will appear here.", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                     }
                 }
             } else {
@@ -212,13 +213,14 @@ fun InAppNotificationCard(
 ) {
     val sdf = remember { SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()) }
     val formattedTime = remember(notification.timestamp) { sdf.format(Date(notification.timestamp)) }
+    val isDark = isSystemInDarkTheme() || ThemeManager.currentThemeMode == ThemeMode.DARK
 
     val (cardBg, icon, iconTint) = when (notification.category.uppercase()) {
-        "EXPIRY" -> Triple(LightRed, Icons.Default.MedicalServices, Color(0xFFC0392B))
-        "LOW_STOCK" -> Triple(LightYellow, Icons.Default.WarningAmber, Color(0xFFE67E22))
-        "SHOPPING" -> Triple(LightBlue, Icons.Default.ShoppingCart, Color(0xFF2980B9))
-        "TASK" -> Triple(LightGreen, Icons.Default.CalendarToday, PrimaryGreenDark)
-        else -> Triple(MaterialTheme.colorScheme.surface, Icons.Default.Notifications, PrimaryGreen)
+        "EXPIRY" -> Triple(if (isDark) DarkCardExpired else LightRed, Icons.Default.MedicalServices, Color(0xFFC0392B))
+        "LOW_STOCK" -> Triple(if (isDark) DarkCardLowStock else LightYellow, Icons.Default.WarningAmber, Color(0xFFE67E22))
+        "SHOPPING" -> Triple(if (isDark) DarkCardShopping else LightBlue, Icons.Default.ShoppingCart, Color(0xFF2980B9))
+        "TASK" -> Triple(if (isDark) DarkCardTotalItems else LightGreen, Icons.Default.CalendarToday, PrimaryGreenDark)
+        else -> Triple(MaterialTheme.colorScheme.surface, Icons.Default.Notifications, MaterialTheme.colorScheme.primary)
     }
 
     Card(
@@ -245,7 +247,7 @@ fun InAppNotificationCard(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color.White),
+                        .background(MaterialTheme.colorScheme.surface),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(imageVector = icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(24.dp))
@@ -256,7 +258,8 @@ fun InAppNotificationCard(
                         Text(
                             text = notification.title,
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = if (notification.isRead) FontWeight.Medium else FontWeight.Bold
+                                fontWeight = if (notification.isRead) FontWeight.Medium else FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         )
                         if (!notification.isRead) {
@@ -264,24 +267,24 @@ fun InAppNotificationCard(
                                 modifier = Modifier
                                     .size(8.dp)
                                     .clip(CircleShape)
-                                    .background(PrimaryGreen)
+                                    .background(MaterialTheme.colorScheme.primary)
                             )
                         }
                     }
                     Text(
                         text = notification.message,
-                        style = MaterialTheme.typography.bodyMedium.copy(color = SecondaryText, fontSize = 13.sp)
+                        style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                     )
                     Text(
                         text = formattedTime,
-                        style = MaterialTheme.typography.labelSmall.copy(color = SecondaryText, fontSize = 11.sp)
+                        style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                     )
                 }
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Outlined.Delete, contentDescription = "Delete Notification", tint = SecondaryText, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Delete, contentDescription = "Delete Notification", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                 }
             }
         }

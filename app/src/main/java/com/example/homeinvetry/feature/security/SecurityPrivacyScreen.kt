@@ -4,12 +4,13 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Warning
@@ -18,7 +19,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -31,7 +31,6 @@ import com.example.homeinvetry.ui.theme.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.security.MessageDigest
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,6 +54,9 @@ fun SecurityPrivacyScreen(
     var showDbInfoDialog by remember { mutableStateOf(false) }
     var storageSizeText by remember { mutableStateOf("Calculating...") }
 
+    val isDark = isSystemInDarkTheme() || ThemeManager.currentThemeMode == ThemeMode.DARK
+    val headerBg = if (isDark) DarkCardTotalItems else LightGreen
+
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) {
@@ -73,7 +75,7 @@ fun SecurityPrivacyScreen(
                 title = { Text("Security & Privacy", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -86,7 +88,7 @@ fun SecurityPrivacyScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(AppBackground)
+                .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -94,7 +96,7 @@ fun SecurityPrivacyScreen(
             // Local-Only Privacy Status Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = LightGreen),
+                colors = CardDefaults.cardColors(containerColor = headerBg),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Row(
@@ -102,16 +104,16 @@ fun SecurityPrivacyScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(Icons.Default.Security, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(32.dp))
+                    Icon(Icons.Default.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
                     Column {
-                        Text("Strict Local-Only Storage", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = PrimaryGreenDark))
-                        Text("100% Offline Capable • Zero External Server Tracking", style = MaterialTheme.typography.bodySmall.copy(color = SecondaryText))
+                        Text("Strict Local-Only Storage", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
+                        Text("100% Offline Capable • Zero External Server Tracking", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                     }
                 }
             }
 
             // Privacy Section
-            Text("Privacy & Storage Mode", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            Text("Privacy & Storage Mode", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -135,14 +137,14 @@ fun SecurityPrivacyScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Read Privacy Policy", style = MaterialTheme.typography.bodyLarge.copy(color = PrimaryGreen, fontWeight = FontWeight.Bold))
-                        Icon(Icons.Outlined.Policy, contentDescription = null, tint = PrimaryGreen)
+                        Text("Read Privacy Policy", style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold))
+                        Icon(Icons.Outlined.Policy, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
 
             // Application Security (App Lock & Biometrics)
-            Text("Application Security", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            Text("Application Security", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -156,8 +158,8 @@ fun SecurityPrivacyScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Enable App Lock (PIN)", style = MaterialTheme.typography.bodyLarge)
-                            Text("Require PIN to open HomeStock", style = MaterialTheme.typography.bodySmall.copy(color = SecondaryText))
+                            Text("Enable App Lock (PIN)", style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface))
+                            Text("Require PIN to open HomeStock", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                         }
                         Switch(
                             checked = appLockEnabled,
@@ -179,7 +181,7 @@ fun SecurityPrivacyScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Biometric Authentication", style = MaterialTheme.typography.bodyLarge)
+                            Text("Biometric Authentication", style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface))
                             Switch(
                                 checked = biometricEnabled,
                                 onCheckedChange = {
@@ -194,16 +196,16 @@ fun SecurityPrivacyScreen(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Icon(Icons.Default.Lock, contentDescription = null, tint = PrimaryGreen)
+                            Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Change Security PIN", color = PrimaryGreen, fontWeight = FontWeight.Bold)
+                            Text("Change Security PIN", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
 
             // Data Management Section
-            Text("Data Management", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            Text("Data Management", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -218,8 +220,8 @@ fun SecurityPrivacyScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("View Local Database Info", style = MaterialTheme.typography.bodyLarge)
-                        Text("Room v4", style = MaterialTheme.typography.bodySmall.copy(color = PrimaryGreen, fontWeight = FontWeight.Bold))
+                        Text("View Local Database Info", style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface))
+                        Text("Room v5", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold))
                     }
                     HorizontalDivider()
                     Row(
@@ -227,8 +229,8 @@ fun SecurityPrivacyScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Total App Storage Usage", style = MaterialTheme.typography.bodyLarge)
-                        Text(storageSizeText, style = MaterialTheme.typography.bodySmall.copy(color = SecondaryText))
+                        Text("Total App Storage Usage", style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface))
+                        Text(storageSizeText, style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                     }
                     HorizontalDivider()
                     OutlinedButton(
@@ -241,9 +243,9 @@ fun SecurityPrivacyScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Icon(Icons.Outlined.CleaningServices, contentDescription = null, tint = PrimaryGreen)
+                        Icon(Icons.Outlined.CleaningServices, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Clear Application Cache", color = PrimaryGreen, fontWeight = FontWeight.Bold)
+                        Text("Clear Application Cache", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     }
                     HorizontalDivider()
                     Button(
@@ -290,7 +292,7 @@ fun SecurityPrivacyScreen(
                             }
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) { Text("Save PIN") }
             },
             dismissButton = {
@@ -362,7 +364,7 @@ fun SecurityPrivacyScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Database Engine: Android Room (SQLite)")
                     Text("Database Name: homestock_database.db")
-                    Text("Schema Version: 4")
+                    Text("Schema Version: 5")
                     Text("Encryption/Security: App Keystore / Private Sandbox")
                     Text("Network Status: 100% Local-Only")
                 }
@@ -381,8 +383,8 @@ fun StatusRow(label: String, value: String) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge)
-        Text(value, style = MaterialTheme.typography.bodySmall.copy(color = PrimaryGreenDark, fontWeight = FontWeight.Bold))
+        Text(label, style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface))
+        Text(value, style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold))
     }
 }
 

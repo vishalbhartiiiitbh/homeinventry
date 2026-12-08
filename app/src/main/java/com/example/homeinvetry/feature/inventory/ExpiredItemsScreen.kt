@@ -63,7 +63,7 @@ fun ExpiredItemsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(AppBackground)
+                .background(MaterialTheme.colorScheme.background)
         ) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
@@ -94,7 +94,7 @@ fun ExpiredItemsScreen(
                 ) {
                     Text(
                         "No expired products in inventory! All items are fresh. 🎉",
-                        style = MaterialTheme.typography.bodyLarge.copy(color = SecondaryText)
+                        style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                     )
                 }
             } else {
