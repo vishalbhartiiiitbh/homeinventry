@@ -1,13 +1,13 @@
 package com.example.homeinvetry.feature.analytics
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.PieChart
 import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material3.*
@@ -27,13 +27,17 @@ fun AnalyticsScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isDark = isSystemInDarkTheme() || ThemeManager.currentThemeMode == ThemeMode.DARK
+    val topSpendingBg = if (isDark) DarkCardTotalItems else LightGreen
+    val wasteBg = if (isDark) DarkCardLowStock else LightYellow
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Household Analytics & Insights", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -45,7 +49,7 @@ fun AnalyticsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(AppBackground)
+                .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -53,17 +57,17 @@ fun AnalyticsScreen(
             // Summary Spending Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = LightGreen),
+                colors = CardDefaults.cardColors(containerColor = topSpendingBg),
                 shape = RoundedCornerShape(20.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Total Monthly Grocery Spending", style = MaterialTheme.typography.labelMedium.copy(color = PrimaryGreenDark))
+                    Text("Total Monthly Grocery Spending", style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurface))
                     Text(
                         "$184.50",
-                        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold, color = PrimaryGreenDark)
+                        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text("↓ 12% lower than last month", style = MaterialTheme.typography.labelSmall.copy(color = PrimaryGreenDark))
+                    Text("↓ 12% lower than last month", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.primary))
                 }
             }
 
@@ -81,11 +85,11 @@ fun AnalyticsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Outlined.PieChart, contentDescription = null, tint = PrimaryGreen)
-                        Text("Category Spending Breakdown", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                        Icon(Icons.Outlined.PieChart, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text("Category Spending Breakdown", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
                     }
 
-                    AnalyticsProgressRow("Rice & Grains", "$65.00", 0.35f, LightGreen, PrimaryGreen)
+                    AnalyticsProgressRow("Rice & Grains", "$65.00", 0.35f, LightGreen, MaterialTheme.colorScheme.primary)
                     AnalyticsProgressRow("Cooking Oils & Condiments", "$42.50", 0.23f, LightYellow, Color(0xFFE67E22))
                     AnalyticsProgressRow("Detergents & Cleaning", "$38.00", 0.20f, LightBlue, Color(0xFF2980B9))
                     AnalyticsProgressRow("Dairy & Vegetables", "$39.00", 0.22f, LightRed, Color(0xFFE74C3C))
@@ -106,8 +110,8 @@ fun AnalyticsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Outlined.TrendingUp, contentDescription = null, tint = PrimaryGreen)
-                        Text("Most Frequently Consumed Products", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                        Icon(Icons.Outlined.TrendingUp, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text("Most Frequently Consumed Products", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
                     }
 
                     ListItemText("1. Basmati Rice", "Consumed 15 kg this month")
@@ -119,15 +123,15 @@ fun AnalyticsScreen(
             // Waste / Expiry Log
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = LightYellow),
+                colors = CardDefaults.cardColors(containerColor = wasteBg),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text("Waste & Expiry Tracking", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
-                    Text("Zero food waste recorded this week! Keep using FEFO stock consumption.", style = MaterialTheme.typography.bodySmall.copy(color = SecondaryText))
+                    Text("Waste & Expiry Tracking", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
+                    Text("Zero food waste recorded this week! Keep using FEFO stock consumption.", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                 }
             }
         }
@@ -147,8 +151,8 @@ fun AnalyticsProgressRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(category, style = MaterialTheme.typography.bodyMedium)
-            Text(amount, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+            Text(category, style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface))
+            Text(amount, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
         }
         Spacer(modifier = Modifier.height(4.dp))
         LinearProgressIndicator(
@@ -166,7 +170,7 @@ fun AnalyticsProgressRow(
 @Composable
 fun ListItemText(title: String, subtitle: String) {
     Column {
-        Text(title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-        Text(subtitle, style = MaterialTheme.typography.bodySmall.copy(color = SecondaryText))
+        Text(title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
+        Text(subtitle, style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
     }
 }

@@ -2,12 +2,13 @@ package com.example.homeinvetry.feature.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -46,13 +47,16 @@ fun NotificationSettingsScreen(
     var quietHours by remember { mutableStateOf(prefs.quietHoursEnabled) }
     var soundEnabled by remember { mutableStateOf(prefs.soundEnabled) }
 
+    val isDark = isSystemInDarkTheme() || ThemeManager.currentThemeMode == ThemeMode.DARK
+    val masterCardBg = if (isDark) DarkCardTotalItems else LightGreen
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Notification Settings", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -64,7 +68,7 @@ fun NotificationSettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(AppBackground)
+                .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -72,7 +76,7 @@ fun NotificationSettingsScreen(
             // Master Toggle Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = LightGreen),
+                colors = CardDefaults.cardColors(containerColor = masterCardBg),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Row(
@@ -83,8 +87,8 @@ fun NotificationSettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Enable All Notifications", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = PrimaryGreenDark))
-                        Text("Master toggle for system and in-app alerts", style = MaterialTheme.typography.bodySmall.copy(color = SecondaryText))
+                        Text("Enable All Notifications", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
+                        Text("Master toggle for system and in-app alerts", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                     }
                     Switch(
                         checked = masterEnabled,
@@ -92,13 +96,13 @@ fun NotificationSettingsScreen(
                             masterEnabled = it
                             prefs.masterEnabled = it
                         },
-                        colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = PrimaryGreen)
+                        colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = MaterialTheme.colorScheme.primary)
                     )
                 }
             }
 
             // Delivery Channel Settings
-            Text("Delivery Preferences", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            Text("Delivery Preferences", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -111,7 +115,7 @@ fun NotificationSettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("In-App Notification Center", style = MaterialTheme.typography.bodyLarge)
+                        Text("In-App Notification Center", style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface))
                         Switch(
                             checked = inAppEnabled,
                             onCheckedChange = {
@@ -126,7 +130,7 @@ fun NotificationSettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Android System Push Notifications", style = MaterialTheme.typography.bodyLarge)
+                        Text("Android System Push Notifications", style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface))
                         Switch(
                             checked = systemEnabled,
                             onCheckedChange = {
@@ -139,7 +143,7 @@ fun NotificationSettingsScreen(
             }
 
             // Category Controls
-            Text("Notification Categories", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            Text("Notification Categories", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -171,7 +175,7 @@ fun NotificationSettingsScreen(
             }
 
             // Expiry Milestone Warning Settings
-            Text("Expiry Warning Milestones", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            Text("Expiry Warning Milestones", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -179,7 +183,7 @@ fun NotificationSettingsScreen(
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Receive notifications at selected expiry milestones:", style = MaterialTheme.typography.bodySmall.copy(color = SecondaryText))
+                    Text("Receive notifications at selected expiry milestones:", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
 
                     MilestoneCheckbox("7 Days Before Expiry", exp7) {
                         exp7 = it
@@ -201,7 +205,7 @@ fun NotificationSettingsScreen(
             }
 
             // Quiet Hours & Sound
-            Text("Quiet Hours & Sound", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            Text("Quiet Hours & Sound", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -215,8 +219,8 @@ fun NotificationSettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Quiet Hours (10 PM - 7 AM)", style = MaterialTheme.typography.bodyLarge)
-                            Text("Suppress system alerts during night", style = MaterialTheme.typography.bodySmall.copy(color = SecondaryText))
+                            Text("Quiet Hours (10 PM - 7 AM)", style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface))
+                            Text("Suppress system alerts during night", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                         }
                         Switch(
                             checked = quietHours,
@@ -232,7 +236,7 @@ fun NotificationSettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Notification Sound", style = MaterialTheme.typography.bodyLarge)
+                        Text("Notification Sound", style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface))
                         Switch(
                             checked = soundEnabled,
                             onCheckedChange = {
@@ -254,7 +258,7 @@ fun SettingToggleRow(label: String, checked: Boolean, onCheckedChange: (Boolean)
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Text(label, style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface))
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
@@ -272,8 +276,8 @@ fun MilestoneCheckbox(label: String, checked: Boolean, onCheckedChange: (Boolean
         Checkbox(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            colors = CheckboxDefaults.colors(checkedColor = PrimaryGreen)
+            colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary)
         )
-        Text(label, style = MaterialTheme.typography.bodyMedium)
+        Text(label, style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface))
     }
 }
