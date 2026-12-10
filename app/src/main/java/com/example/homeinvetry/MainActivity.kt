@@ -177,7 +177,7 @@ fun HomeStockApp() {
                 )
             }
 
-            // Sub-screen: Add or Edit Item stock and quantity section
+            // Sub-screen: Add or Edit Item
             composable(
                 route = "${Screen.AddItem.route}?location={location}&editItemId={editItemId}",
                 arguments = listOf(
@@ -200,7 +200,7 @@ fun HomeStockApp() {
                     editItemId = editItemId,
                     onNavigateBack = { navController.popBackStack() },
                     onItemSaved = { _ ->
-                        navController.popBackStack()
+                        // Clean popbackstack handled once
                     },
                     addItemViewModel = viewModel(factory = viewModelFactory)
                 )
