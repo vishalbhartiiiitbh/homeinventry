@@ -62,8 +62,15 @@ fun InventoryScreen(
     var itemToDelete by remember { mutableStateOf<InventoryItemEntity?>(null) }
     var locationToDelete by remember { mutableStateOf<String?>(null) }
 
-    val displayedLocationTitle = if (selectedLocationName == "All") "All Inventories" else selectedLocationName
+    val displayedLocationTitle = when (selectedLocationName.uppercase()) {
+        "ALL", "ALL INVENTORIES", "" -> "All Inventories"
+        "LOW_STOCK" -> "Low Stock Items (All Locations)"
+        "EXPIRING" -> "Expiring Soon Items (All Locations)"
+        else -> selectedLocationName
+    }
     val displayedItemCount = itemsList.size
+
+    val safeAddLocation = if (selectedLocationName.equals("LOW_STOCK", ignoreCase = true) || selectedLocationName.equals("EXPIRING", ignoreCase = true) || selectedLocationName.equals("All", ignoreCase = true)) "Pantry" else selectedLocationName
 
     val barcodeScanner = remember(context) {
         val options = GmsBarcodeScannerOptions.Builder()
@@ -80,6 +87,8 @@ fun InventoryScreen(
         "bathroom" -> Icons.Default.Bathtub
         "store room" -> Icons.Default.Inventory2
         "all" -> Icons.Default.Category
+        "low_stock" -> Icons.Default.WarningAmber
+        "expiring" -> Icons.Default.MedicalServices
         else -> Icons.Default.Place
     }
 
@@ -98,12 +107,12 @@ fun InventoryScreen(
                                         if (existing != null) {
                                             onNavigateToItemDetail(existing.id)
                                         } else {
-                                            onNavigateToAddItem(selectedLocationName)
+                                            onNavigateToAddItem(safeAddLocation)
                                         }
                                     }
                                 }
                         } catch (e: Exception) {
-                            onNavigateToAddItem(selectedLocationName)
+                            onNavigateToAddItem(safeAddLocation)
                         }
                     }) {
                         Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan Barcode to Find or Add", tint = MaterialTheme.colorScheme.primary)
@@ -120,13 +129,13 @@ fun InventoryScreen(
         },
         floatingActionButton = {
             FloatingActionButton(
-                onClick = { onNavigateToAddItem(selectedLocationName) },
+                onClick = { onNavigateToAddItem(safeAddLocation) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = Color.White,
                 shape = CircleShape,
                 modifier = Modifier.padding(bottom = 16.dp, end = 8.dp)
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Add Item to $displayedLocationTitle", modifier = Modifier.size(28.dp))
+                Icon(Icons.Default.Add, contentDescription = "Add Item", modifier = Modifier.size(28.dp))
             }
         },
         modifier = modifier.fillMaxSize()
@@ -183,7 +192,7 @@ fun InventoryScreen(
                                         text = displayedLocationTitle,
                                         style = MaterialTheme.typography.headlineMedium.copy(
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 22.sp,
+                                            fontSize = 18.sp,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                     )
@@ -281,18 +290,18 @@ fun InventoryScreen(
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(10.dp))
-                            Text("No items in your inventory yet.", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
+                            Text("No items found for this view.", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface))
                             Spacer(modifier = Modifier.height(4.dp))
-                            Text("Start adding your household products to keep everything organized.", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant), textAlign = TextAlign.Center)
+                            Text("Add products to your household or switch storage location.", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant), textAlign = TextAlign.Center)
                             Spacer(modifier = Modifier.height(16.dp))
                             Button(
-                                onClick = { onNavigateToAddItem(selectedLocationName) },
+                                onClick = { onNavigateToAddItem(safeAddLocation) },
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = null)
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Add Your First Item", fontWeight = FontWeight.Bold)
+                                Text("Add Product", fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -334,7 +343,7 @@ fun InventoryScreen(
                     LocationOptionRow(
                         name = "All Inventories",
                         itemCount = itemsList.size,
-                        isSelected = selectedLocationName == "All",
+                        isSelected = selectedLocationName.equals("All", ignoreCase = true),
                         icon = Icons.Default.Category,
                         onClick = {
                             inventoryViewModel.selectLocation("All")
@@ -345,7 +354,11 @@ fun InventoryScreen(
                     HorizontalDivider()
 
                     // Storage Locations List from Room
-                    storageLocationsEntities.forEach { locEntity ->
+                    val validStorageLocations = storageLocationsEntities.filter {
+                        !it.name.equals("LOW_STOCK", ignoreCase = true) && !it.name.equals("EXPIRING", ignoreCase = true) && !it.name.equals("All", ignoreCase = true)
+                    }
+
+                    validStorageLocations.forEach { locEntity ->
                         val locName = locEntity.name
                         val locIcon = when (locName.lowercase()) {
                             "pantry" -> Icons.Default.Kitchen

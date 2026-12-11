@@ -137,10 +137,30 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
     val selectedLocation = MutableStateFlow("All")
 
     val inventoryItems: StateFlow<List<InventoryItemEntity>> = selectedLocation.flatMapLatest { loc ->
-        if (loc == "All" || loc.isBlank()) {
-            inventoryRepo.getAllItems()
-        } else {
-            inventoryRepo.getItemsByLocation(loc)
+        when (loc.uppercase()) {
+            "ALL", "", "ALL INVENTORIES" -> inventoryRepo.getAllItems()
+            "LOW_STOCK" -> inventoryRepo.getAllItems().map { items ->
+                items.filter { it.quantity <= it.minStock && it.quantity > 0 }
+            }
+            "EXPIRING" -> inventoryRepo.getAllItems().map { items ->
+                val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+                val todayStr = sdf.format(Date())
+                val todayDate = try { sdf.parse(todayStr) } catch (e: Exception) { Date() }
+
+                items.filter { item ->
+                    if (item.expiryDate.isNotBlank() && item.quantity > 0 && item.productType == "PERISHABLE") {
+                        try {
+                            val expDate = sdf.parse(item.expiryDate.trim())
+                            if (expDate != null && todayDate != null) {
+                                val diffMillis = expDate.time - todayDate.time
+                                val days = TimeUnit.MILLISECONDS.toDays(diffMillis)
+                                days in 0..7
+                            } else false
+                        } catch (e: Exception) { false }
+                    } else false
+                }
+            }
+            else -> inventoryRepo.getItemsByLocation(loc)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
