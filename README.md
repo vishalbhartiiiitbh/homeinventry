@@ -1,5 +1,8 @@
 # 📦 HomeStock — Smart Household Inventory & Expiry Tracker (v1.0.0)
 
+[![Download APK from Google Drive](https://img.shields.io/badge/Download%20APK-Google%20Drive-34A853.svg?style=for-the-badge&logo=googledrive&logoColor=white)](https://drive.google.com/file/d/1JSY37yrmtBgCu06W2ZHTF8jRqy31_Yri/view?usp=sharing)
+<br/>
+
 [![Android CI](https://img.shields.io/badge/Platform-Android-green.svg?logo=android)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Language-Kotlin%202.2-blue.svg?logo=kotlin)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose%20M3-4285F4.svg?logo=jetpackcompose)](https://developer.android.com/jetpack/compose)
@@ -7,6 +10,14 @@
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
 **HomeStock** is a modern, privacy-first Android application designed to track household groceries, pantry items, non-perishable equipment, storage locations, product expiry dates, shopping lists, and household maintenance tasks in one place.
+
+---
+
+## 📲 Direct Download Link
+
+Download the ready-to-install Android APK directly from Google Drive:
+
+👉 **[Download HomeStock v1.0.0 APK (Google Drive)](https://drive.google.com/file/d/1JSY37yrmtBgCu06W2ZHTF8jRqy31_Yri/view?usp=sharing)**
 
 ---
 
@@ -82,18 +93,17 @@ The release APK will be generated at `app/build/outputs/apk/release/app-release-
 3. Create a new App Listing for **HomeStock**, upload screenshots, app description, and privacy policy URL.
 4. Upload `app-release.aab` to Production or Closed Testing track and submit for review.
 
-### 2. F-Droid (Open-Source Android App Store)
+### 2. Direct Google Drive Download
+Users can download the ready-to-install APK directly:
+👉 **[Download HomeStock v1.0.0 APK from Google Drive](https://drive.google.com/file/d/1JSY37yrmtBgCu06W2ZHTF8jRqy31_Yri/view?usp=sharing)**
+
+### 3. F-Droid (Open-Source Android App Store)
 1. Fork the repo and submit a Merge Request to [fdroiddata](https://gitlab.com/fdroid/fdroiddata).
 2. Ensure no non-free dependencies are included (HomeStock uses 100% local open-source dependencies).
 
-### 3. Amazon Appstore
+### 4. Amazon Appstore
 1. Sign up for an [Amazon Developer Account](https://developer.amazon.com/apps-and-services).
 2. Upload `app-release.apk`, feature graphics, and metadata.
-
-### 4. Direct GitHub Releases
-1. Create a tag: `git tag -a v1.0.0 -m "Release v1.0.0"`
-2. Push tags: `git push origin v1.0.0`
-3. Go to GitHub → **Releases → Draft a new release** and attach `app-debug.apk` or `app-release.apk`.
 
 ---
 
