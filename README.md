@@ -17,7 +17,7 @@
 
 Download the ready-to-install Android APK directly from Google Drive:
 
-👉 **[Download HomeStock v1.0.0 APK (Google Drive)](https://drive.google.com/file/d/1JSY37yrmtBgCu06W2ZHTF8jRqy31_Yri/view?usp=sharing)**
+👉 **[Download HomeStock v1.0.0 APK (Google Drive)](https://drive.google.com/file/d/1O631q8MzihyZgTPHAqt8qbXjO0x5PyRr/view?usp=sharing)**
 
 ---
 
@@ -86,26 +86,13 @@ The release APK will be generated at `app/build/outputs/apk/release/app-release-
 ## 🏪 Publishing to App Stores (Release Guide)
 
 ### 1. Google Play Store
-1. Generate a signed Release Android App Bundle (`.aab`):
-   - In Android Studio: **Build → Generate Signed Bundle / APK → Android App Bundle**.
-   - Create a Release Keystore (`.jks`) and store passwords securely.
-2. Register a Developer Account on [Google Play Console](https://play.google.com/console).
-3. Create a new App Listing for **HomeStock**, upload screenshots, app description, and privacy policy URL.
-4. Upload `app-release.aab` to Production or Closed Testing track and submit for review.
+coming soon on playstore
 
 ### 2. Direct Google Drive Download
 Users can download the ready-to-install APK directly:
-👉 **[Download HomeStock v1.0.0 APK from Google Drive](https://drive.google.com/file/d/1JSY37yrmtBgCu06W2ZHTF8jRqy31_Yri/view?usp=sharing)**
+👉 **[Download HomeStock v1.0.0 APK from Google Drive](https://drive.google.com/file/d/1O631q8MzihyZgTPHAqt8qbXjO0x5PyRr/view?usp=sharing)**
 
-### 3. F-Droid (Open-Source Android App Store)
-1. Fork the repo and submit a Merge Request to [fdroiddata](https://gitlab.com/fdroid/fdroiddata).
-2. Ensure no non-free dependencies are included (HomeStock uses 100% local open-source dependencies).
 
-### 4. Amazon Appstore
-1. Sign up for an [Amazon Developer Account](https://developer.amazon.com/apps-and-services).
-2. Upload `app-release.apk`, feature graphics, and metadata.
-
----
 
 ## 📜 License
 
