@@ -35,12 +35,14 @@ fun HomeScreen(
     onNavigateToAddItem: () -> Unit,
     onNavigateToSearch: () -> Unit,
     onNavigateToItemDetail: (itemId: String) -> Unit,
+    onNavigateToExpiredItems: () -> Unit = {},
     modifier: Modifier = Modifier,
     dashboardViewModel: DashboardViewModel = viewModel()
 ) {
     val totalItems by dashboardViewModel.totalItemsCount.collectAsState()
     val lowStockCount by dashboardViewModel.lowStockCount.collectAsState()
     val expiringCount by dashboardViewModel.expiringCount.collectAsState()
+    val expiredCount by dashboardViewModel.expiredItemsCount.collectAsState()
     val pendingShoppingCount by dashboardViewModel.pendingShoppingCount.collectAsState()
 
     val storageLocations by dashboardViewModel.storageLocations.collectAsState()
@@ -108,21 +110,21 @@ fun HomeScreen(
                     value = "$expiringCount",
                     title = "Expiring Soon",
                     icon = Icons.Default.MedicalServices,
-                    containerColor = LightRed,
+                    containerColor = LightYellow,
                     iconBgColor = Color.White,
                     iconTint = Color(0xFFE74C3C),
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigateToInventory("EXPIRING") }
                 )
                 MetricCard(
-                    value = "$pendingShoppingCount",
-                    title = "Shopping Items",
-                    icon = Icons.Default.ShoppingCart,
-                    containerColor = LightBlue,
+                    value = "$expiredCount",
+                    title = "Expired Items",
+                    icon = Icons.Default.ReportProblem,
+                    containerColor = LightRed,
                     iconBgColor = Color.White,
-                    iconTint = PrimaryGreen,
+                    iconTint = Color(0xFFC0392B),
                     modifier = Modifier.weight(1f),
-                    onClick = onNavigateToShopping
+                    onClick = onNavigateToExpiredItems
                 )
             }
         }
@@ -139,67 +141,125 @@ fun HomeScreen(
         ) {
             Text(
                 text = "Storage Locations",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
             )
             TextButton(onClick = { onNavigateToInventory(null) }) {
-                Text(
-                    text = "View All →",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        color = PrimaryGreen,
-                        fontWeight = FontWeight.Bold
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "View All",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            color = PrimaryGreen,
+                            fontWeight = FontWeight.Bold
+                        )
                     )
-                )
-            }
-        }
-
-        // Storage Locations 2x2 Grid from Room DB
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            val displayLocations = if (storageLocations.isNotEmpty()) storageLocations.take(4) else emptyList()
-            if (displayLocations.size >= 2) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val loc1 = displayLocations[0]
-                    val loc2 = displayLocations[1]
-                    StorageLocationGridCard(
-                        title = loc1.name,
-                        itemCountText = "Location",
-                        icon = Icons.Default.Kitchen,
-                        bgColor = LightYellow,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onNavigateToInventory(loc1.name) }
-                    )
-                    StorageLocationGridCard(
-                        title = loc2.name,
-                        itemCountText = "Location",
-                        icon = Icons.Default.Countertops,
-                        bgColor = LightGreen,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onNavigateToInventory(loc2.name) }
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(
+                        imageVector = Icons.Default.ArrowForward,
+                        contentDescription = null,
+                        tint = PrimaryGreen,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
-            if (displayLocations.size >= 4) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val loc3 = displayLocations[2]
-                    val loc4 = displayLocations[3]
-                    StorageLocationGridCard(
-                        title = loc3.name,
-                        itemCountText = "Location",
-                        icon = Icons.Default.AcUnit,
-                        bgColor = LightBlue,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onNavigateToInventory(loc3.name) }
-                    )
-                    StorageLocationGridCard(
-                        title = loc4.name,
-                        itemCountText = "Location",
-                        icon = Icons.Default.AcUnit,
-                        bgColor = Color(0xFFE0F7FA),
-                        modifier = Modifier.weight(1f),
-                        onClick = { onNavigateToInventory(loc4.name) }
-                    )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Storage Locations 2x2 Grid from Room DB
+        val defaultLocations = listOf("Freezer", "Fridge", "Kitchen", "Store Room", "Bathroom", "Pantry")
+        val activeLocationsList = remember(storageLocations) {
+            if (storageLocations.isNotEmpty()) storageLocations.map { it.name }.take(4)
+            else defaultLocations.take(4)
+        }
+
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            val chunked = activeLocationsList.chunked(2)
+            chunked.forEach { rowLocations ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    rowLocations.forEach { locationName ->
+                        val (bgColor, icon) = when (locationName.lowercase()) {
+                            "freezer" -> Pair(LightYellow, Icons.Default.AcUnit)
+                            "fridge" -> Pair(LightGreen, Icons.Default.AcUnit)
+                            "kitchen" -> Pair(LightBlue, Icons.Default.Countertops)
+                            "store room" -> Pair(Color(0xFFE0F7FA), Icons.Default.Inventory2)
+                            "bathroom" -> Pair(LightYellow, Icons.Default.Bathtub)
+                            else -> Pair(LightGreen, Icons.Default.Kitchen)
+                        }
+
+                        Card(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(18.dp))
+                                .clickable { onNavigateToInventory(locationName) },
+                            colors = CardDefaults.cardColors(containerColor = bgColor),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .padding(14.dp)
+                                    .fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(44.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(Color.White),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = icon,
+                                            contentDescription = locationName,
+                                            tint = PrimaryGreen,
+                                            modifier = Modifier.size(24.dp)
+                                        )
+                                    }
+                                    Column {
+                                        Text(
+                                            text = locationName,
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 15.sp
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "Location",
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                color = SecondaryText,
+                                                fontSize = 12.sp
+                                            )
+                                        )
+                                    }
+                                }
+                                Icon(
+                                    imageVector = Icons.Default.ChevronRight,
+                                    contentDescription = null,
+                                    tint = SecondaryText,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    if (rowLocations.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -207,116 +267,55 @@ fun HomeScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         // Quick Actions Section
-        Text(
-            text = "Quick Actions",
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
+        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            Text(
+                text = "Quick Actions",
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
+            )
+            Spacer(modifier = Modifier.height(14.dp))
 
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            QuickActionButton(
-                title = "Add Item",
-                icon = Icons.Default.Add,
-                containerColor = LightGreen,
-                iconTint = PrimaryGreen,
-                onClick = onNavigateToAddItem,
-                modifier = Modifier.weight(1f)
-            )
-            QuickActionButton(
-                title = "Search",
-                icon = Icons.Outlined.Search,
-                containerColor = LightGreen,
-                iconTint = PrimaryGreen,
-                onClick = onNavigateToSearch,
-                modifier = Modifier.weight(1f)
-            )
-            QuickActionButton(
-                title = "Shopping",
-                icon = Icons.Default.ShoppingCart,
-                containerColor = LightGreen,
-                iconTint = PrimaryGreen,
-                onClick = onNavigateToShopping,
-                modifier = Modifier.weight(1f)
-            )
-            QuickActionButton(
-                title = "Add Task",
-                icon = Icons.Default.Event,
-                containerColor = LightGreen,
-                iconTint = PrimaryGreen,
-                onClick = onNavigateToReminders,
-                modifier = Modifier.weight(1f)
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                QuickActionButton(
+                    title = "Add Item",
+                    icon = Icons.Default.Add,
+                    containerColor = LightGreen,
+                    iconTint = PrimaryGreenDark,
+                    onClick = onNavigateToAddItem,
+                    modifier = Modifier.weight(1f)
+                )
+                QuickActionButton(
+                    title = "Search",
+                    icon = Icons.Outlined.Search,
+                    containerColor = LightGreen,
+                    iconTint = PrimaryGreenDark,
+                    onClick = onNavigateToSearch,
+                    modifier = Modifier.weight(1f)
+                )
+                QuickActionButton(
+                    title = "Shopping",
+                    icon = Icons.Default.ShoppingCart,
+                    containerColor = LightGreen,
+                    iconTint = PrimaryGreenDark,
+                    onClick = onNavigateToShopping,
+                    modifier = Modifier.weight(1f)
+                )
+                QuickActionButton(
+                    title = "Add Task",
+                    icon = Icons.Default.CalendarToday,
+                    containerColor = LightGreen,
+                    iconTint = PrimaryGreenDark,
+                    onClick = onNavigateToReminders,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(32.dp))
-    }
-}
-
-@Composable
-fun StorageLocationGridCard(
-    title: String,
-    itemCountText: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    bgColor: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .clickable { onClick() },
-        colors = CardDefaults.cardColors(containerColor = bgColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(14.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color.White.copy(alpha = 0.8f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = title,
-                        tint = MainText,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                Column {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                    )
-                    Text(
-                        text = itemCountText,
-                        style = MaterialTheme.typography.bodyMedium.copy(color = SecondaryText, fontSize = 12.sp)
-                    )
-                }
-            }
-            Icon(
-                imageVector = Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = SecondaryText,
-                modifier = Modifier.size(20.dp)
-            )
-        }
     }
 }

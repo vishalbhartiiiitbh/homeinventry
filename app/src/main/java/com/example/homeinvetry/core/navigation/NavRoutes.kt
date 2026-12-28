@@ -33,6 +33,7 @@ sealed class Screen(
     object Search : Screen("search", "Search")
     object AddReminder : Screen("add_reminder", "Add Reminder")
     object Analytics : Screen("analytics", "Analytics")
+    object ExpiredItems : Screen("expired_items", "Expired Items")
 }
 
 val bottomNavScreens = listOf(

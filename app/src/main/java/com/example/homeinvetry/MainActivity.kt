@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -21,7 +20,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -30,11 +28,11 @@ import androidx.work.WorkManager
 import com.example.homeinvetry.core.backup.AutoBackupWorker
 import com.example.homeinvetry.core.navigation.HomeStockBottomBar
 import com.example.homeinvetry.core.navigation.Screen
-import com.example.homeinvetry.core.navigation.bottomNavScreens
 import com.example.homeinvetry.core.notifications.ReminderWorker
 import com.example.homeinvetry.feature.analytics.AnalyticsScreen
 import com.example.homeinvetry.feature.dashboard.HomeScreen
 import com.example.homeinvetry.feature.inventory.AddItemScreen
+import com.example.homeinvetry.feature.inventory.ExpiredItemsScreen
 import com.example.homeinvetry.feature.inventory.InventoryScreen
 import com.example.homeinvetry.feature.inventory.ItemDetailScreen
 import com.example.homeinvetry.feature.reminders.RemindersScreen
@@ -118,6 +116,7 @@ fun HomeStockApp() {
                     onNavigateToItemDetail = { itemId ->
                         navController.navigate(Screen.ItemDetail.createRoute(itemId))
                     },
+                    onNavigateToExpiredItems = { navController.navigate(Screen.ExpiredItems.route) },
                     dashboardViewModel = viewModel(factory = viewModelFactory)
                 )
             }
@@ -215,6 +214,17 @@ fun HomeStockApp() {
             composable(Screen.Analytics.route) {
                 AnalyticsScreen(
                     onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            // Sub-screen: Expired Items
+            composable(Screen.ExpiredItems.route) {
+                ExpiredItemsScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToItemDetail = { itemId ->
+                        navController.navigate(Screen.ItemDetail.createRoute(itemId))
+                    },
+                    dashboardViewModel = viewModel(factory = viewModelFactory)
                 )
             }
         }

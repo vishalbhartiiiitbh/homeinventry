@@ -10,6 +10,9 @@ import com.example.homeinvetry.domain.usecase.*
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.*
+import java.util.concurrent.TimeUnit
 
 class DashboardViewModel(application: Application) : AndroidViewModel(application) {
     private val db = HomeStockDatabase.getDatabase(application)
@@ -17,15 +20,95 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     private val shoppingRepo = ShoppingRepository(db.shoppingDao())
     private val reminderRepo = ReminderRepository(db.reminderDao())
 
-    val totalItemsCount = inventoryRepo.getAllItems().map { items -> items.sumOf { it.quantity.toInt() } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
-    val lowStockCount = inventoryRepo.getLowStockItems().map { it.size }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
-    val expiringCount = inventoryRepo.getExpiringItems().map { it.size }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+    private val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+
+    // 1. Total Items: Count of unique products across all storage locations
+    val totalItemsCount = inventoryRepo.getAllItems().map { items ->
+        items.size
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    // 2. Low Stock: Count of unique products where current stock <= minimum stock and stock > 0
+    val lowStockCount = inventoryRepo.getAllItems().map { items ->
+        items.count { it.quantity <= it.minStock && it.quantity > 0 }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    // 3. Expiring Soon: Count of unique products expiring within 7 days (0 <= days <= 7) and stock > 0
+    val expiringCount = inventoryRepo.getAllItems().map { items ->
+        val todayStr = sdf.format(Date())
+        val todayDate = try { sdf.parse(todayStr) } catch (e: Exception) { Date() }
+
+        items.count { item ->
+            if (item.expiryDate.isNotBlank() && item.quantity > 0) {
+                try {
+                    val expDate = sdf.parse(item.expiryDate.trim())
+                    if (expDate != null && todayDate != null) {
+                        val diffMillis = expDate.time - todayDate.time
+                        val days = TimeUnit.MILLISECONDS.toDays(diffMillis)
+                        days in 0..7
+                    } else false
+                } catch (e: Exception) { false }
+            } else false
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    // 4. Expired Items: Count of unique products where expiry date < today and stock > 0
+    val expiredItemsCount = inventoryRepo.getAllItems().map { items ->
+        val todayStr = sdf.format(Date())
+        val todayDate = try { sdf.parse(todayStr) } catch (e: Exception) { Date() }
+
+        items.count { item ->
+            if (item.expiryDate.isNotBlank() && item.quantity > 0) {
+                try {
+                    val expDate = sdf.parse(item.expiryDate.trim())
+                    if (expDate != null && todayDate != null) {
+                        val diffMillis = expDate.time - todayDate.time
+                        val days = TimeUnit.MILLISECONDS.toDays(diffMillis)
+                        days < 0 || item.status == "EXPIRED"
+                    } else false
+                } catch (e: Exception) { false }
+            } else false
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
     val pendingShoppingCount = shoppingRepo.getAllShoppingItems().map { items -> items.count { !it.isPurchased } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     val storageLocations = inventoryRepo.getAllLocations().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val lowStockItems = inventoryRepo.getLowStockItems().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val expiringItems = inventoryRepo.getExpiringItems().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val upcomingReminders = reminderRepo.getAllReminders().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val expiredItemsList: StateFlow<List<InventoryItemEntity>> = inventoryRepo.getAllItems().map { items ->
+        val todayStr = sdf.format(Date())
+        val todayDate = try { sdf.parse(todayStr) } catch (e: Exception) { Date() }
+
+        items.filter { item ->
+            if (item.expiryDate.isNotBlank() && item.quantity > 0) {
+                try {
+                    val expDate = sdf.parse(item.expiryDate.trim())
+                    if (expDate != null && todayDate != null) {
+                        val diffMillis = expDate.time - todayDate.time
+                        val days = TimeUnit.MILLISECONDS.toDays(diffMillis)
+                        days < 0 || item.status == "EXPIRED"
+                    } else false
+                } catch (e: Exception) { false }
+            } else false
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun discardExpiredItem(item: InventoryItemEntity) {
+        viewModelScope.launch {
+            inventoryRepo.insertTransaction(
+                StockTransactionEntity(
+                    itemId = item.id,
+                    transactionType = "DISCARD",
+                    quantityChange = -item.quantity,
+                    unit = item.unit,
+                    notes = "Discarded expired stock of ${item.name} (${item.quantity} ${item.unit})."
+                )
+            )
+            inventoryRepo.updateItem(item.copy(quantity = 0.0, status = "EXPIRED"))
+        }
+    }
 
     fun saveVoiceItem(item: InventoryItemEntity) {
         viewModelScope.launch {
